@@ -1,4 +1,7 @@
 ﻿using EAVFramework;
+using EAVFramework.DataSources;
+using EAVFramework.DataSources.SqlServer;
+using EAVFW.Extensions.Manifest.ManifestEnricherTool.DataSources;
 using EAVFW.Extensions.Manifest.SDK;
 using EAVFW.Extensions.Manifest.SDK.Migrations;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +30,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 
         public Option<bool> ShouldGeneratePermissions = new Option<bool>("GeneratePermissions", "Should permissions be generated for each entity");
         public Option<string> SystemUserEntity = new Option<string>("SystemUserEntity", "The system user entity used to popuplate a system administrator account");
-       
+        public DataSourceOptions DataSource = new DataSourceOptions();
 
         public SQLCommand(SQLMigrationGenerator generator) : base("sql", "generalte sql files")
         {
@@ -46,6 +49,8 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             SystemUserEntity.SetDefaultValue("SystemUsers");
             Add(SystemUserEntity);
 
+            DataSource.AddTo(this);
+
             Handler = CommandHandler.Create<ParseResult, IConsole>(Run);
             
             Add(new SQLApplyCommand());
@@ -61,8 +66,8 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             var outputDirectory = Path.GetDirectoryName(outputFile);
 
           
-            var result = await generator.GenerateSQL(projectPath, parseResult.GetValueForOption(ShouldGeneratePermissions),
-                parseResult.GetValueForOption(SystemUserEntity),(builder) => { builder.UseNetTopologySuite(); });
+            var result = await GenerateAsync(DataSource.GetDataSource(parseResult), projectPath,
+                parseResult.GetValueForOption(ShouldGeneratePermissions), parseResult.GetValueForOption(SystemUserEntity));
             Directory.CreateDirectory(outputDirectory);
             await File.WriteAllTextAsync(outputFile, result.SQL);
             console.WriteLine("Written: " + Path.GetFullPath(outputFile));
@@ -74,7 +79,17 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
                 
         }
 
-    
-       
+        private Task<MigrationResult> GenerateAsync(IEAVDataSource dataSource, string projectPath, bool permissions, string systemUserEntity) =>
+            dataSource is SqlServerDataSource
+                ? generator.GenerateSQL(projectPath, permissions, systemUserEntity, ConfigureSqlServer)
+                : generator.GenerateSQL(dataSource, projectPath, permissions, systemUserEntity);
+
+        private static void ConfigureSqlServer(SqlServerDbContextOptionsBuilder sqlServer)
+        {
+            sqlServer.UseNetTopologySuite();
+#if NET8_0
+            SqlServerHistory.Use(sqlServer);
+#endif
+        }
     }
 }

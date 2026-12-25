@@ -20,7 +20,15 @@
    
     
     <PackageReference Include="LibGit2Sharp" Version="0.27.2" />
-	  <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite" Version="9.0.0" />
+  </ItemGroup>
+
+  <!-- On net8.0 the packages for PostgreSQL and SQLite are made for EF Core 8. -->
+  <ItemGroup Condition="'$(TargetFramework)'=='net8.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite" Version="8.0.23" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)'!='net8.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite" Version="9.0.0" />
   </ItemGroup>
    
   
@@ -28,11 +36,15 @@
 
     <ItemGroup Condition="$(UseEAVFromNuget) == 'false'">
         <ProjectReference Include="$(LocalEAVFrameworkPath)\src\EAVFramework.csproj" />
+        <ProjectReference Include="$(LocalEAVFrameworkPath)\providers\EAVFramework.PostgreSql\EAVFramework.PostgreSql.csproj" />
+        <ProjectReference Include="$(LocalEAVFrameworkPath)\providers\EAVFramework.Sqlite\EAVFramework.Sqlite.csproj" />
         <ProjectReference Include="$(LocalExternalpath)/EAVFW.Extensions.CommandLine/src/EAVFW.Extensions.CommandLine/EAVFW.Extensions.CommandLine.csproj" />
     </ItemGroup>
 
     <ItemGroup Condition="$(UseEAVFromNuget) != 'false'">
         <PackageReference Include="EAVFramework" Version="$(EAVFrameworkVersion)" />
+        <PackageReference Include="EAVFramework.PostgreSql" Version="$(EAVFrameworkVersion)" />
+        <PackageReference Include="EAVFramework.Sqlite" Version="$(EAVFrameworkVersion)" />
         <PackageReference Include="EAVFW.Extensions.CommandLine" Version="1.4.0" />
     </ItemGroup>
 

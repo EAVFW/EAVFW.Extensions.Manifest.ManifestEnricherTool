@@ -1,4 +1,5 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using EAVFW.Extensions.Manifest.ManifestEnricherTool.DataSources;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
@@ -130,6 +131,10 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
         public Option<string[]> Replacements = new Option<string[]>("Values");
         public Option<string[]> Files = new Option<string[]>("Files");
 
+        public DataSourceOptions DataSource = new DataSourceOptions();
+        public Option<string> ConnectionString = new Option<string>("--connection-string", "The database, for other sources than SQL Server");
+        public Option<string> Project = new Option<string>("--project", "The path to an EAV Model Project to upgrade the database to before the files run, for other sources than SQL Server");
+
         public SQLApplyCommand() : base("apply")
         {
             Server.AddAlias("-S");
@@ -158,11 +163,44 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 
             Files.AllowMultipleArgumentsPerToken = true;
 
+            DataSource.AddTo(this);
+            Add(ConnectionString);
+            Add(Project);
+            AddValidator(ValidateDataSource);
 
             Handler = CommandHandler.Create<ParseResult, IConsole>(Run);
         }
 
-        private async Task Run(ParseResult arg1, IConsole arg2)
+        private void ValidateDataSource(CommandResult command)
+        {
+            var isSqlServer = DataSource.IsSqlServer(command);
+            var hasConnectionString = command.FindResultFor(ConnectionString) != null;
+
+            if (isSqlServer && (hasConnectionString || command.FindResultFor(Project) != null))
+                command.ErrorMessage = "SQL Server is reached with -S and -d. --connection-string and --project are for the other data sources.";
+            else if (!isSqlServer && !hasConnectionString)
+                command.ErrorMessage = "--connection-string is required for this data source.";
+        }
+
+        private Task Run(ParseResult arg1, IConsole arg2) =>
+            arg1.GetValueForOption(ConnectionString) == null ? RunSqlServer(arg1, arg2) : RunDataSource(arg1, arg2);
+
+        private async Task RunDataSource(ParseResult arg1, IConsole arg2)
+        {
+            var applier = new DataSourceApplier(DataSource.GetDataSource(arg1), arg1.GetValueForOption(ConnectionString));
+            var values = ExtractReplacemets(arg1.GetValueForOption(Replacements) ?? []);
+            var scriptValues = new ScriptValues(values);
+
+            if (arg1.GetValueForOption(Project) is string project)
+                await applier.MigrateAsync(new ManifestProject(project), values.GetValueOrDefault("DBSchema", "dbo"));
+
+            await applier.RunAsync(arg1.GetValueForOption(Files) ?? [], scriptValues);
+
+            if (arg1.GetValueForOption(Query) is string query && !string.IsNullOrWhiteSpace(query))
+                arg2.WriteLine("Result: " + await applier.QueryAsync(query));
+        }
+
+        private async Task RunSqlServer(ParseResult arg1, IConsole arg2)
         {
             var clientid = arg1.GetValueForOption(ClientId);
             var clientSecret = arg1.GetValueForOption(ClientSecret);

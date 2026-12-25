@@ -46,3 +46,24 @@ The tool can be uninstalled globally by:
 ```
 $ dotnet tool uninstall --global EAVFW.Extensions.Manifest.ManifestEnricherTool
 ```
+
+## Databases other than SQL Server
+
+`sql` and `sql apply` work with SQL Server unless `--data-source` says `PostgreSql` or `Sqlite`.
+
+```sh
+# Write the scripts
+eavfw-manifest sql src/MyApp.Models --data-source PostgreSql
+
+# Create the database if it is missing, bring it up to the latest manifest, then add the first administrator
+eavfw-manifest sql apply --data-source PostgreSql --connection-string "Host=localhost;Database=myapp;Username=postgres" \
+  --project src/MyApp.Models -i obj/dbinit/init-systemadmin.sql \
+  -v DBSchema=dbo UserGuid=... SystemAdminSecurityGroupId=... UserName=... UserEmail=... UserPrincipalName=...
+```
+
+- `--case-sensitive` keeps upper and lower case apart in PostgreSQL. Use it with both commands when the app has
+  `UseEAVPostgreSql(…, caseInsensitive: false)`.
+- `--project` upgrades a database that already has tables, on both sources. For SQLite it is the only way:
+  the `init.sql` for SQLite is for an empty database.
+- `UserGuid` and `SystemAdminSecurityGroupId` must be guids. Write `UserName`, `UserEmail` and `UserPrincipalName` as they are,
+  also with a `'` in them. Other values are put into the script unchanged.
