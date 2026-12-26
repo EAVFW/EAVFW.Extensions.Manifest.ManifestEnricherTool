@@ -9,14 +9,16 @@ using System.CommandLine;
 using System.CommandLine.NamingConventionBinder;
 using System.CommandLine.Parsing;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 
 public class App : System.CommandLine.RootCommand
 {
-    public Option<FileInfo> Path = new Option<FileInfo>("--path", "The path");
-    public Option<string> Prefix = new Option<string>(new string[] { "--customizationprefix" }, "The prefix");
+    public Option<FileInfo> Path = new Option<FileInfo>("--path", "The manifest you write");
+    public Option<string> Prefix = new Option<string>(new string[] { "--customizationprefix" }, "The text [customizationprefix()] stands for in the manifest");
 
     private readonly ILogger<App> logger;
     private readonly IManifestEnricher manifestEnricher;
@@ -44,10 +46,15 @@ public class App : System.CommandLine.RootCommand
         var path = parseResult.GetValueForOption(Path);
         var customizationprefix = parseResult.GetValueForOption(Prefix);
 
-        console.Out.Write(
-            $"Generating Manifest: v{Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion} - {Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyVersionAttribute>()?.Version}");
+        console.WriteLine(Description);
 
         var t = await _manifestMerger.MergeManifests(path);
         JsonDocument json = await manifestEnricher.LoadJsonDocumentAsync(t, customizationprefix, logger);
+
+        // The words "Warning:" make a build show it as a warning.
+        var manifest = JToken.Parse(json.RootElement.GetRawText());
+        foreach (var warning in ManifestChecks.FindUnknownColumns(manifest)
+            .Concat(ManifestChecks.FindEntitiesWithoutTableName(manifest).Select(ManifestChecks.DescribeMissingPluralName)))
+            console.WriteLine($"Warning: {warning}");
     }
 }
