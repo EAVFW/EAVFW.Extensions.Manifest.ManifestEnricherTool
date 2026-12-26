@@ -64,6 +64,17 @@ public class FindModelTests
     }
 
     [TestMethod]
+    public void A_slash_after_the_folder_changes_nothing()
+    {
+        using var app = new TestApp();
+        Assert.AreEqual(app.Root, AppModel.Find(app.Folder + Path.DirectorySeparatorChar).Root);
+    }
+
+    [TestMethod]
+    public async Task An_empty_folder_is_a_wrong_call() =>
+        Assert.AreEqual(2, (await Cli.RunAsync("show", "--model", "")).Code);
+
+    [TestMethod]
     public async Task The_prefix_comes_from_the_project_or_from_the_build()
     {
         using var app = new TestApp();

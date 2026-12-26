@@ -28,7 +28,12 @@ public sealed record AppModel(string Folder, string Manifest, string? Project)
     public string Name(string file) => Path.GetRelativePath(Root, file).Replace('\\', '/');
 
     /// <param name="named">What was given with <c>--model</c>, or null to look at and above the current folder.</param>
-    public static AppModel Find(string? named) => named == null ? FindHere() : FindIn(Path.GetFullPath(named), named);
+    public static AppModel Find(string? named) => named switch
+    {
+        null => FindHere(),
+        "" => throw new CalledWrongException("--model has no folder.", NextWithFolder),
+        _ => FindIn(Path.TrimEndingDirectorySeparator(Path.GetFullPath(named)), named),
+    };
 
     /// <summary>The text that <c>[customizationprefix()]</c> stands for. Null when nothing says it.</summary>
     public async Task<string?> GetPrefixAsync(CancellationToken cancellation)

@@ -88,6 +88,7 @@ public class LintAndShowTests
 
         Assert.AreEqual(0, (await app.RunAsync("lint", "--since", "HEAD")).Code);
         Assert.AreEqual(2, (await app.RunAsync("lint", "--since", "origin/nowhere")).Code);
+        Assert.AreEqual(2, (await app.RunAsync("lint", "--since", "a b..")).Code);
     }
 
     [TestMethod]

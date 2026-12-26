@@ -108,6 +108,14 @@ public sealed class LintCommand : ReportingCommand
             return false;
 
         using var repository = new Repository(found);
-        return repository.Lookup<Commit>(since) != null;
+        try
+        {
+            return repository.Lookup<Commit>(since) != null;
+        }
+        catch (LibGit2SharpException)
+        {
+            // It is not a name that a commit can have, or a short one that several have.
+            return false;
+        }
     }
 }
