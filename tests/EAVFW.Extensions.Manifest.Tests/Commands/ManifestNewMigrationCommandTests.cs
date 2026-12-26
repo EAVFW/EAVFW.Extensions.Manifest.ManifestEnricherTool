@@ -22,6 +22,8 @@ namespace EAVFW.Extensions.Manifest.Tests.Commands
             Directory.CreateDirectory(Path.Combine(_folder, "obj"));
             File.WriteAllText(Path.Combine(_folder, "manifest.json"), Written);
             File.WriteAllText(Path.Combine(_folder, "obj", "manifest.g.json"), """{ "version": "1.0.0" }""");
+            Age("manifest.json", minutes: 2);
+            Age("obj/manifest.g.json", minutes: 1);
 
             Repository.Init(_folder);
             Commit();
@@ -61,6 +63,7 @@ namespace EAVFW.Extensions.Manifest.Tests.Commands
         public async Task AManifestWithoutAVersionIsRefused()
         {
             File.WriteAllText(Path.Combine(_folder, "manifest.json"), """{ "entities": {} }""");
+            Age("manifest.json", minutes: 2);
             Commit();
 
             Assert.AreEqual(1, await RunAsync());
@@ -68,12 +71,37 @@ namespace EAVFW.Extensions.Manifest.Tests.Commands
             Assert.IsFalse(Directory.Exists(Path.Combine(_folder, "manifests")));
         }
 
+        [DataTestMethod]
+        [DataRow("manifest.json")]
+        [DataRow("manifest.sales.json")]
+        public async Task ACompleteManifestThatIsOutOfDateIsNotKept(string changed)
+        {
+            File.WriteAllText(Path.Combine(_folder, changed), Written);
+            Commit();
+
+            Assert.AreEqual(1, await RunAsync());
+
+            Assert.IsFalse(Directory.Exists(Path.Combine(_folder, "manifests")));
+            Assert.AreEqual(Written, File.ReadAllText(Path.Combine(_folder, "manifest.json")));
+        }
+
+        [TestMethod]
+        public async Task ANewJsonSchemaDoesNotMakeTheCompleteManifestOutOfDate()
+        {
+            File.WriteAllText(Path.Combine(_folder, "manifest.schema.json"), "{}");
+
+            Assert.AreEqual(0, await RunAsync());
+        }
+
+        private void Age(string file, int minutes) =>
+            File.SetLastWriteTimeUtc(Path.Combine(_folder, file), DateTime.UtcNow.AddMinutes(-minutes));
+
         private void Commit()
         {
             using var repository = new Repository(_folder);
-            LibGit2Sharp.Commands.Stage(repository, "manifest.json");
+            LibGit2Sharp.Commands.Stage(repository, "manifest*.json");
             var author = new Signature("Ann", "ann@example.test", DateTimeOffset.UnixEpoch);
-            repository.Commit("Change", author, author);
+            repository.Commit("Change", author, author, new CommitOptions { AllowEmptyCommit = true });
         }
 
         private Task<int> RunAsync() =>

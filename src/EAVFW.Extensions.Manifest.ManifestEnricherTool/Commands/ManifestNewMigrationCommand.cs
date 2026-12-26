@@ -90,6 +90,15 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
                 return 1;
             }
 
+            var newer = ManifestMerger.GetManifestFiles(projectPath)
+                .FirstOrDefault(part => File.GetLastWriteTimeUtc(part) > File.GetLastWriteTimeUtc(file));
+
+            if (newer != null)
+            {
+                logger.LogWarning("{Manifest} is newer than {File}. Make the complete manifest again before you keep it.", newer, file);
+                return 1;
+            }
+
             try
             {
                 ManifestText.SetVersion(Path.Combine(projectPath, "manifest.json"), semversion.WithPatch(semversion.Patch + 1).ToString());
