@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "generate",
+  "summary": "Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.",
+  "findings": [],
+  "changes": [
+    {
+      "kind": "change-keys",
+      "path": "entities/Company/keys/IX_City",
+      "table": "Companies",
+      "note": "new unique key on City. The change stops if two records have the same value"
+    }
+  ],
+  "written": [
+    "src/Crm.Models/obj/manifest.g.json"
+  ],
+  "next": [
+    "Start the app again with \"aspire start\". The tables are changed when it starts."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}

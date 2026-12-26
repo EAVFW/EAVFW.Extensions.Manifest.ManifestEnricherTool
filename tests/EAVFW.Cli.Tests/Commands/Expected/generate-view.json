@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "command": "generate",
+  "summary": "Made src/Crm.Models/obj/manifest.g.json, version 1.0.0.",
+  "findings": [],
+  "changes": [],
+  "written": [
+    "src/Crm.Models/obj/manifest.g.json"
+  ],
+  "next": [
+    "Load the page again, if you use \"Open the app with hot reload\" in the dashboard. If not, start the app again with \"aspire start\"."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}

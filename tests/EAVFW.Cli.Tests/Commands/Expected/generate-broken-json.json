@@ -1,0 +1,21 @@
+{
+  "ok": false,
+  "command": "generate",
+  "summary": "Not made: 1 error in the manifest.",
+  "findings": [
+    {
+      "code": "broken-json",
+      "severity": "error",
+      "file": "src/Crm.Models/manifest.json",
+      "line": 15,
+      "column": 6,
+      "message": "the file cannot be read as JSON: after parsing a value an unexpected character was encountered: \". Nothing else is checked until it can.",
+      "fix": "Look at this place and just before it, for a comma, a quote or a bracket that is missing or left over."
+    }
+  ],
+  "changes": [],
+  "written": [],
+  "next": [
+    "Correct it, and run \"dotnet eavfw generate\" again. Do not start the app before that."
+  ]
+}

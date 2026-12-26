@@ -1,0 +1,22 @@
+2 entities, version 1.0.0.
+
+  Entity   Table      Built on
+  Company  Companies
+  Contact  Contacts
+
+Version of the model:  1.0.0
+Newest in manifests/:  none
+In the local database: not known
+
+Next: See one with its attributes: dotnet eavfw show "Company"
+----------
+Contact, in the table Contacts. The API is at /api/entities/Contacts.
+
+  Attribute  Column     Name in the API  Type
+  Name       Name       name             string
+  Company    CompanyId  companyid        lookup to Company
+  Id         Id         id               guid
+
+Views: none
+
+Forms: none

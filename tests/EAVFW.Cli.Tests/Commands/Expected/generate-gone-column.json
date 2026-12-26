@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "command": "generate",
+  "summary": "Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.",
+  "findings": [],
+  "changes": [
+    {
+      "kind": "unused-column",
+      "path": "entities/Company/attributes/City",
+      "table": "Companies",
+      "column": "City",
+      "note": "no longer in the model. The column stays, with its data"
+    }
+  ],
+  "written": [
+    "src/Crm.Models/obj/models/company.spec.g.json",
+    "src/Crm.Models/obj/manifest.g.json"
+  ],
+  "next": [
+    "Start the app again with \"aspire start\"."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}

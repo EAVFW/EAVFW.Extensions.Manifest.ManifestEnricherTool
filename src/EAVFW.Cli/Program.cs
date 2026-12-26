@@ -6,6 +6,7 @@ using System.CommandLine.Parsing;
 using System.Reflection;
 using EAVFW.Cli.Commands;
 using EAVFW.Cli.Output;
+using EAVFW.Extensions.Manifest.ManifestEnricherTool.Lint;
 
 namespace EAVFW.Cli;
 
@@ -29,6 +30,9 @@ public static class Program
     /// <summary>Runs one command. Nothing but its answer is written to <see cref="CommandStreams.Out"/>.</summary>
     public static async Task<int> RunAsync(string[] args, CommandStreams streams, CancellationToken cancellation = default)
     {
+        // The linter names commands in its texts, and here they are those of this program.
+        CommandTexts.Current = CommandNames.ForLinter;
+
         // The generation and the libraries write to the console, and that is not the answer.
         var console = Console.Out;
         Console.SetOut(streams.Error);

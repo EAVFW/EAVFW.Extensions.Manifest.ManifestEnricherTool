@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "command": "show",
+  "summary": "There are 2 models here: src/Crm.Models, src/Shop.Models.",
+  "findings": [],
+  "changes": [],
+  "written": [],
+  "next": [
+    "Say which one, for example: --model src/Crm.Models"
+  ]
+}

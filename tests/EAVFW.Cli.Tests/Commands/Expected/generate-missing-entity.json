@@ -1,0 +1,22 @@
+{
+  "ok": false,
+  "command": "generate",
+  "summary": "Not made: 1 error in the manifest.",
+  "findings": [
+    {
+      "code": "lookup-to-unknown-entity",
+      "severity": "error",
+      "file": "src/Crm.Models/manifest.json",
+      "line": 17,
+      "column": 67,
+      "path": "entities/Contact/attributes/Company",
+      "message": "it points at 'Compani', but there is no entity 'Compani'. The complete manifest cannot be made.",
+      "fix": "Write 'Company'."
+    }
+  ],
+  "changes": [],
+  "written": [],
+  "next": [
+    "Correct it, and run \"dotnet eavfw generate\" again. Do not start the app before that."
+  ]
+}

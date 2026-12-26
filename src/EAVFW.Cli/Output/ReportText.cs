@@ -30,4 +30,14 @@ public static class ReportText
 
         return text.ToString();
     }
+
+    public static string Count(int number, string one, string? more = null) => $"{number} {(number == 1 ? one : more ?? one + "s")}";
+
+    /// <summary>Columns with a heading, as wide as they need.</summary>
+    public static string Table(string[] heading, IEnumerable<string?[]> rows)
+    {
+        var all = rows.Prepend(heading).ToArray();
+        var widths = heading.Select((_, column) => all.Max(row => row[column]?.Length ?? 0)).ToArray();
+        return string.Concat(all.Select(row => $"  {string.Join("  ", row.Select((cell, column) => (cell ?? "").PadRight(widths[column])))}".TrimEnd() + "\n"));
+    }
 }

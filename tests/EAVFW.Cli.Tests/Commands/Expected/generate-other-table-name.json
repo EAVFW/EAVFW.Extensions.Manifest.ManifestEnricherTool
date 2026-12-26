@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "generate",
+  "summary": "Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.",
+  "findings": [],
+  "changes": [
+    {
+      "kind": "no-effect",
+      "path": "entities/Contact",
+      "table": "Contacts",
+      "note": "the model now says People, but no table is made or renamed. Write \"collectionSchemaName\": \"Contacts\""
+    }
+  ],
+  "written": [
+    "src/Crm.Models/obj/manifest.g.json"
+  ],
+  "next": [
+    "Start the app again with \"aspire start\"."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}
