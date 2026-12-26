@@ -53,7 +53,7 @@ public sealed partial class FilterWithManifestKey : LintRule
         select Report(filter.Node, $"{filter.Path}/filter",
             $"'{name}' is not a logical name of '{filter.Entity.Key}'. A filter is OData and uses logical names.", Advise(filter.Entity, name));
 
-    private static IEnumerable<(string Path, ManifestNode Node, LintEntity Entity)> GetFilters(LintContext context)
+    internal static IEnumerable<(string Path, ManifestNode Node, LintEntity Entity)> GetFilters(LintContext context)
     {
         foreach (var place in context.Places)
         {

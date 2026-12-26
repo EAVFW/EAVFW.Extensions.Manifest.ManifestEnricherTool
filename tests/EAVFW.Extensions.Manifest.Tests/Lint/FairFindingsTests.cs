@@ -102,6 +102,44 @@ public class FairFindingsTests
         CollectionAssert.AreEqual(expected, codes);
     }
 
+    [TestMethod]
+    [DataRow("stage eq 'Offer sent'", "Write 'stage eq 2'.")]
+    [DataRow("name eq 'New' and stage ne 'new'", "Write 'stage ne 1'.")]
+    [DataRow("stage eq 'Gone'", "The numbers are 1 for 'New', 2 for 'Offer sent'.")]
+    [DataRow("stage eq 2", null)]
+    [DataRow("name eq 'New'", null)]
+    [DataRow("name eq 'stage eq ''New'''", null)]
+    public void AChoiceIsComparedWithItsNumber(string filter, string fix)
+    {
+        using var project = new LintProject($$"""
+            { "entities": { "Deal": { "pluralName": "Deals", "views": { "All": { "filter": "{{filter}}", "columns": { "Name": {} } } }, "attributes": {
+              "Name": { "type": "string", "isPrimaryField": true },
+              "Stage": { "type": { "type": "choice", "name": "Deal Stage", "options": { "New": 1, "Offer sent": { "value": 2 } } } }
+            } } } }
+            """);
+
+        CollectionAssert.AreEqual(fix == null ? [] : new[] { fix }, project.Lint().Findings.Select(finding => finding.Fix).ToArray());
+    }
+
+    /// <summary>With two lookups from the same entity, each list has the name of its lookup too.</summary>
+    [TestMethod]
+    [DataRow("Notes", "Deal", true)]
+    [DataRow("Notes", "Deal,Old Deal", false)]
+    [DataRow("Deal Notes", "Deal,Old Deal", true)]
+    [DataRow("Text", "Deal", false)]
+    public void AnAttributeMayNotTakeTheNameOfAList(string key, string lookups, bool isWrong)
+    {
+        var links = string.Concat(lookups.Split(',').Select(name => $$""", "{{name}}": { "type": { "type": "lookup", "referenceType": "Deal" } }"""));
+        using var project = new LintProject($$"""
+            { "entities": {
+              "Deal": { "pluralName": "Deals", "attributes": { "Name": { "type": "string", "isPrimaryField": true }, "{{key}}": { "type": "multilinetext" } } },
+              "Note": { "pluralName": "Notes", "attributes": { "Name": { "type": "string", "isPrimaryField": true }{{links}} } }
+            } }
+            """);
+
+        CollectionAssert.AreEqual(isWrong ? new[] { "attribute-named-as-record-list" } : [], project.Lint().Findings.Select(finding => finding.Code).ToArray());
+    }
+
     /// <summary>An app can also use the names without code, and then it works.</summary>
     [TestMethod]
     [DataRow("<EAVFrameworkSourceGenerator>True</EAVFrameworkSourceGenerator>", LintSeverity.Error)]
