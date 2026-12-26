@@ -3,6 +3,7 @@ using EAVFW.Extensions.Manifest.SDK;
 using EAVFW.Extensions.Manifest.SDK.Migrations;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.CommandLine.IO;
 using System.CommandLine.Parsing;
 using System.IO;
 using System.Threading.Tasks;
@@ -38,6 +39,7 @@ namespace EAVFW.Extensions.Manifest.Tests.DataSources
             ProductInfo.GetVersion();
 #endif
 
+        private readonly TestConsole _console = new TestConsole();
         private string _folder;
 
         [TestInitialize]
@@ -66,17 +68,74 @@ namespace EAVFW.Extensions.Manifest.Tests.DataSources
             StringAssert.Contains(script, $"'$(DBSchema)_1_0_0', '{ProductInfo.GetVersion()}'");
         }
 
+        [DataTestMethod]
+        [DataRow("SqlServer")]
+        [DataRow("PostgreSql")]
+        [DataRow("Sqlite")]
+        public async Task AnEntityWithoutAPluralNameIsNamed(string source)
+        {
+            var manifest = Manifest.Replace("\"pluralName\": \"Parties\", \"collectionSchemaName\": \"Parties\",", "");
+
+            Assert.AreEqual(1, await RunAsync(manifest, "--data-source", source));
+
+            StringAssert.Contains(_console.Error.ToString(), "The entity 'Party' has no pluralName");
+        }
+
+        [DataTestMethod]
+        [DataRow("SqlServer")]
+        [DataRow("PostgreSql")]
+        [DataRow("Sqlite")]
+        public async Task WithoutTheSecurityModelTheScriptOfPermissionsIsLeftOut(string source)
+        {
+            Assert.AreEqual(0, await RunAsync(Manifest, "--data-source", source));
+
+            StringAssert.Contains(_console.Out.ToString(), "no entity 'Identity'");
+            Assert.IsTrue(File.Exists(Output));
+            Assert.IsFalse(File.Exists(Path.Combine(Path.GetDirectoryName(Output), "init-systemadmin.sql")));
+        }
+
+        [DataTestMethod]
+        [DataRow("--generate-permissions")]
+        [DataRow("GeneratePermissions")]
+        public async Task PermissionsThatAreAskedForNeedTheSecurityModel(string option)
+        {
+            Assert.AreEqual(1, await RunAsync(Manifest, option, "true"));
+
+            StringAssert.Contains(_console.Error.ToString(), "no entity 'Identity'");
+            Assert.IsFalse(File.Exists(Output));
+        }
+
+        [TestMethod]
+        public async Task AMissingManifestIsSaid()
+        {
+            Assert.AreEqual(1, await InvokeAsync());
+
+            StringAssert.Contains(_console.Error.ToString(), "manifest.g.json");
+        }
+
+        private string Output => Path.Combine(_folder, "dbinit", "init.sql");
+
         private async Task<string> GenerateAsync(string source)
         {
-            Directory.CreateDirectory(Path.Combine(_folder, "obj"));
-            await File.WriteAllTextAsync(Path.Combine(_folder, "obj", "manifest.g.json"), Manifest);
-            var output = Path.Combine(_folder, "dbinit", "init.sql");
+            await RunAsync(Manifest, "--data-source", source, "GeneratePermissions", "false");
 
+            return await File.ReadAllTextAsync(Output);
+        }
+
+        private async Task<int> RunAsync(string manifest, params string[] arguments)
+        {
+            Directory.CreateDirectory(Path.Combine(_folder, "obj"));
+            await File.WriteAllTextAsync(Path.Combine(_folder, "obj", "manifest.g.json"), manifest);
+
+            return await InvokeAsync(arguments);
+        }
+
+        private Task<int> InvokeAsync(params string[] arguments)
+        {
             var parameters = new SQLClientParameterGenerator();
             var command = new SQLCommand(new SQLMigrationGenerator(parameters, new ManifestPermissionGenerator(parameters)));
-            await new Parser(command).InvokeAsync([_folder, "--data-source", source, "GeneratePermissions", "false", "-o", output]);
 
-            return await File.ReadAllTextAsync(output);
+            return new Parser(command).InvokeAsync([_folder, "-o", Output, .. arguments], _console);
         }
     }
 }

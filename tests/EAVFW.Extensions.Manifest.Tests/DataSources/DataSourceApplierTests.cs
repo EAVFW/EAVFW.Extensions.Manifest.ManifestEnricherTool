@@ -107,6 +107,40 @@ namespace EAVFW.Extensions.Manifest.Tests.DataSources
             Assert.IsFalse(File.Exists(database));
         }
 
+        [TestMethod]
+        public async Task OnlyTheVersionsInTheFolderManifestsAreRead()
+        {
+            const string manifest = """
+                {
+                  "version": "1.0.VERSION",
+                  "entities": {
+                    "Party": {
+                      "schemaName": "Party", "logicalName": "party", "pluralName": "Parties", "collectionSchemaName": "Parties",
+                      "attributes": {
+                        "Id": { "schemaName": "Id", "logicalName": "id", "isPrimaryKey": true, "type": { "type": "guid" } }
+                      }
+                    }
+                  }
+                }
+                """;
+            Directory.CreateDirectory(Path.Combine(_folder, "obj"));
+            Directory.CreateDirectory(Path.Combine(_folder, "manifests"));
+            await File.WriteAllTextAsync(Path.Combine(_folder, "obj", "manifest.g.json"), manifest.Replace("VERSION", "1"));
+            await File.WriteAllTextAsync(Path.Combine(_folder, "manifests", "manifest.1.0.0.g.json"), manifest.Replace("VERSION", "0"));
+            await File.WriteAllTextAsync(Path.Combine(_folder, "manifests", ".gitkeep"), "");
+            var connectionString = $"Data Source={Path.Combine(_folder, "app.db")};Pooling=False";
+
+            await new Parser(new SQLApplyCommand()).InvokeAsync([
+                "--data-source", "Sqlite", "--connection-string", connectionString, "--project", _folder,
+            ]);
+
+            await using var connection = new SqliteConnection(connectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT count(*) FROM __MigrationsHistory";
+            Assert.AreEqual(2L, await command.ExecuteScalarAsync());
+        }
+
         private const string ReadBack = "SELECT id || '|' || name || '|' || email || '|' || principal || '|' || other FROM people";
 
         private static string Expected => $"{UserGuid.ToUpperInvariant()}|Ann O'Neil|ann.o'neil@example.test|AnnO'Neil|1 + 1";
