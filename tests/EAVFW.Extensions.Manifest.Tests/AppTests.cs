@@ -1,4 +1,4 @@
-using EAVFW.Extensions.Manifest.ManifestEnricherTool;
+﻿using EAVFW.Extensions.Manifest.ManifestEnricherTool;
 using EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.GPT;
 using EAVFW.Extensions.Manifest.SDK;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +46,59 @@ namespace EAVFW.Extensions.Manifest.Tests
             Assert.AreEqual(0, await CreateApp(new GPTCommand(new GPTReviewCommand(new GPTReviewPrCommand()))).InvokeAsync(["--help"], _console));
 
             Assert.IsFalse(_console.Out.ToString()!.Contains("gpt"), _console.Out.ToString());
+        }
+
+        [TestMethod]
+        public async Task ABrokenManifestIsToldInOneLineWithItsPlace()
+        {
+            var (code, folder) = await Generate("""{ "version": "1.0.0" "entities": {} }""");
+
+            Assert.AreEqual(1, code);
+            StringAssert.StartsWith(_console.Error.ToString(), $"{Path.Combine(folder, "manifest.json")}(1,");
+            StringAssert.Contains(_console.Error.ToString(), "): error broken-json: ");
+            Assert.AreEqual(1, _console.Error.ToString()!.Trim().Split('\n').Length);
+        }
+
+        [TestMethod]
+        public async Task WhatTheLinterCallsAnErrorIsAWarningWhenTheManifestIsMade()
+        {
+            var (code, folder) = await Generate("""
+                { "version": "1.0.0", "entities": { "Widget": { "pluralName": "Widgets", "attributes": {
+                    "Name": { "type": "string", "isPrimaryField": true, "maxLength": 20 } } } } }
+                """);
+
+            Assert.AreEqual(0, code);
+            StringAssert.Contains(_console.Out.ToString(), $"{Path.Combine(folder, "manifest.json")}(2,57): warning max-length-in-wrong-place: ");
+        }
+
+        [TestMethod]
+        public async Task WhatStopsTheGenerationIsToldWithoutATrace()
+        {
+            var (code, _) = await Generate("""
+                { "version": "1.0.0", "entities": { "Widget": { "pluralName": "Widgets", "attributes": {
+                    "Name": { "type": "string", "isPrimaryField": true }, "[merge()]": "[variables('audit')]" } } } }
+                """);
+
+            Assert.AreEqual(1, code);
+            StringAssert.Contains(_console.Out.ToString(), "warning unknown-variable: ");
+            Assert.AreEqual("manifest.json: error: The complete manifest could not be made. Correct the mistake above first.",
+                _console.Error.ToString()!.Trim());
+        }
+
+        private async Task<(int Code, string Folder)> Generate(string manifest)
+        {
+            var folder = Directory.CreateTempSubdirectory("eavfw-");
+            try
+            {
+                var file = Path.Combine(folder.FullName, "manifest.json");
+                File.WriteAllText(file, manifest);
+
+                return (await CreateApp().InvokeAsync(["--path", file, "--customizationprefix", "Acme"], _console), folder.FullName);
+            }
+            finally
+            {
+                folder.Delete(recursive: true);
+            }
         }
 
         private static App CreateApp(params Command[] commands)

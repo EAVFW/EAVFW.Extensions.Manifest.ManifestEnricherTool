@@ -2,6 +2,7 @@
 
 using System;
 using EAVFW.Extensions.Manifest.ManifestEnricherTool;
+using EAVFW.Extensions.Manifest.ManifestEnricherTool.Lint;
 using EAVFW.Extensions.Manifest.SDK;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
@@ -49,6 +50,17 @@ public class App : System.CommandLine.RootCommand
 
         console.WriteLine(Description);
 
+        var mistakes = FindMistakes(path);
+        var broken = mistakes.Where(finding => finding.Code == BrokenJson.RuleCode).ToArray();
+        foreach (var finding in broken)
+            console.Error.WriteLine(LintReport.WriteForBuild(finding, LintSeverity.Error));
+        if (broken.Length > 0)
+            return 1;
+
+        // An app that was built yesterday must not stop today, so what the linter calls an error is a warning here.
+        foreach (var finding in mistakes)
+            console.WriteLine(LintReport.WriteForBuild(finding, LintSeverity.Warning));
+
         var t = await _manifestMerger.MergeManifests(path);
         JsonDocument json;
         try
@@ -61,6 +73,12 @@ public class App : System.CommandLine.RootCommand
             console.Error.WriteLine($"{path.Name}: error: {exception.Message}");
             return 1;
         }
+        catch (Exception exception) when (mistakes.Count > 0)
+        {
+            logger.LogDebug(exception, "The complete manifest could not be made");
+            console.Error.WriteLine($"{path.Name}: error: The complete manifest could not be made. Correct the {(mistakes.Count == 1 ? "mistake" : "mistakes")} above first.");
+            return 1;
+        }
 
         // The words "Warning:" make a build show it as a warning.
         var manifest = JToken.Parse(json.RootElement.GetRawText());
@@ -69,5 +87,21 @@ public class App : System.CommandLine.RootCommand
             console.WriteLine($"Warning: {warning}");
 
         return 0;
+    }
+
+    /// <summary>The errors that <c>lint</c> finds in the manifest, without a look at the rest of the project.</summary>
+    private IReadOnlyList<LintFinding> FindMistakes(FileInfo path)
+    {
+        try
+        {
+            return [.. Linter.Run(path.DirectoryName, path.Name, subjects: [LintSubject.Manifest, LintSubject.Versions])
+                .Findings.Where(finding => finding.Severity == LintSeverity.Error)];
+        }
+        catch (Exception exception)
+        {
+            // The manifest is made without the linter as well.
+            logger.LogDebug(exception, "The manifest could not be checked");
+            return [];
+        }
     }
 }
