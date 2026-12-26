@@ -50,6 +50,6 @@ public sealed class VersionNotRaised : LintRule
         if (context.Changes?.ChangesTables == true && context.Manifest.Version == context.Newest.Manifest.Version)
             yield return Report(context.Manifest.Root["version"], "version",
                 $"'{context.Manifest.Version}' is already kept in manifests/. Your change would never reach a database that has it.",
-                "Put your change aside, run 'dotnet tool run eavfw-manifest manifest new-migration' with the folder of this manifest, and make the change after that.");
+                CommandTexts.Current.BeginVersion);
     }
 }

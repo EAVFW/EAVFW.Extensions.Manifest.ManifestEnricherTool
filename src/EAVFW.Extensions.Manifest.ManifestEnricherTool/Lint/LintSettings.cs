@@ -81,7 +81,7 @@ public sealed class LintSettings
         {
             var similar = rule == null ? null : Similar.Find(rules, rule);
             Report(item.Position, rule == null ? "an entry in 'off' has no 'rule'" : $"there is no rule '{rule}' that can be turned off",
-                similar == null ? "Write the code of a rule. 'eavfw-manifest lint --explain all' lists them." : $"Write '{similar}'.");
+                similar == null ? $"Write the code of a rule. '{CommandTexts.Current.Lint} --explain all' lists them." : $"Write '{similar}'.");
             return null;
         }
 

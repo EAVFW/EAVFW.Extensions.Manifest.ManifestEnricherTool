@@ -75,14 +75,15 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             var manifest_gen = JToken.Parse(File.ReadAllText(file));
             var version_gen = manifest_gen.SelectToken("$.version");
 
-            if (!Semver.SemVersion.TryParse(version_gen?.ToString(), Semver.SemVersionStyles.Strict, out var semversion))
+            var semversion = VersionKeeper.ReadVersion(version_gen?.ToString());
+            if (semversion == null)
             {
                 logger.LogWarning("The version '{Version}' in {File} is not a version like 1.0.0. Correct it in manifest.json and make the complete manifest again.", version_gen, file);
                 return 1;
             }
 
             var projectPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), ".."));
-            var kept = Path.Combine(projectPath, "manifests", $"manifest.{version_gen}.g.json");
+            var kept = VersionKeeper.GetKeptFile(projectPath, version_gen.ToString());
 
             if (File.Exists(kept))
             {
@@ -101,16 +102,13 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 
             try
             {
-                ManifestText.SetVersion(Path.Combine(projectPath, "manifest.json"), semversion.WithPatch(semversion.Patch + 1).ToString());
+                VersionKeeper.Begin(projectPath, Path.Combine(projectPath, "manifest.json"), file, semversion);
             }
             catch (InvalidDataException exception)
             {
                 logger.LogWarning("{File}: {Reason}", Path.Combine(projectPath, "manifest.json"), exception.Message);
                 return 1;
             }
-
-            Directory.CreateDirectory(Path.GetDirectoryName(kept));
-            File.Copy(file, kept);
 
             var name = SubModelName.GetValue(parseResult);
             if (!string.IsNullOrEmpty(name))

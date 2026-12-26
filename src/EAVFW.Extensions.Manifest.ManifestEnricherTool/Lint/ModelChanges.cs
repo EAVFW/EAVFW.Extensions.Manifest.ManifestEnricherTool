@@ -15,19 +15,41 @@ public sealed class ModelChanges
             let earlier = before.FindEntity(entity.Key)
             where earlier != null
             select new EntityChange(earlier, entity)];
-        HasNewEntity = after.Entities.Any(entity => before.FindEntity(entity.Key) == null);
+        Added = [.. after.Entities.Where(entity => before.FindEntity(entity.Key) == null)];
+
+        var made = after.Entities.SelectMany(GetMadeEntities).ToHashSet();
+        Removed = [.. before.Entities.Where(entity => after.FindEntity(entity.Key) == null && !made.Contains(entity.Key))];
     }
 
     /// <summary>The entities that are in both versions.</summary>
     public IReadOnlyList<EntityChange> Entities { get; }
 
-    public bool HasNewEntity { get; }
+    /// <summary>The entities that are new. Their tables are too.</summary>
+    public IReadOnlyList<LintEntity> Added { get; }
+
+    /// <summary>The entities that are gone. Their tables stay in the database.</summary>
+    public IReadOnlyList<LintEntity> Removed { get; }
+
+    public bool HasNewEntity => Added.Count > 0;
 
     /// <summary>Whether a database would have to change.</summary>
     public bool ChangesTables => HasNewEntity || Entities.Any(entity => entity.ChangesTable);
 
     /// <summary>Attributes that are in both versions, and have a name for their column in both.</summary>
     public IEnumerable<AttributeChange> Attributes => Entities.SelectMany(entity => entity.Same);
+
+    /// <summary>The entities that the generation makes for choices and lookups of several kinds. A kept version has them; the manifest one writes does not.</summary>
+    private static IEnumerable<string> GetMadeEntities(LintEntity entity) => entity.Attributes.SelectMany(attribute =>
+    {
+        var name = attribute.Type?["name"]?.Text;
+        return attribute.TypeName switch
+        {
+            "choices" => [name],
+            "polylookup" when attribute.Type?["split"] is { IsTrue: true } => attribute.Targets.Select(target => $"{entity.Key} {target.Text} Reference"),
+            "polylookup" when attribute.Type?["inline"] is not { IsTrue: true } => [$"{name ?? $"{entity.Key} {attribute.Key}"} Reference"],
+            _ => Array.Empty<string>(),
+        };
+    });
 }
 
 public sealed class EntityChange

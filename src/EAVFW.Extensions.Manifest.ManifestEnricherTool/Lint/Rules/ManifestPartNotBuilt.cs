@@ -34,7 +34,7 @@ public sealed class ManifestPartNotBuilt : LintRule
               where File.GetLastWriteTimeUtc(part) > File.GetLastWriteTimeUtc(complete)
               select Report(new SourcePosition(part, 0, 0), "",
                   "this file is newer than obj/manifest.g.json, so the classes and the tables do not have your change.",
-                  "Run 'npm run gm', and build again.")
+                  $"Run '{CommandTexts.Current.Generate}', and build again.")
             : [];
     }
 }

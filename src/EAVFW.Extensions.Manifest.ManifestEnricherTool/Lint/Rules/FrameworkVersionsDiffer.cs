@@ -59,6 +59,6 @@ public sealed class FrameworkVersionsDiffer : LintRule
             let written = use.Match.Groups["version"].Value
             where written != version
             select Report(use.Position, "", $"{use.Match.Groups["name"].Value} is {written}, but EAVFrameworkVersion is {version}. The tool and the app may then make different tables.",
-                "Write Version=\"$(EAVFrameworkVersion)\", and use the version of eavfw-manifest that belongs to it.");
+                $"Write Version=\"$(EAVFrameworkVersion)\", and use the version of {CommandTexts.Current.Tool} that belongs to it.");
     }
 }

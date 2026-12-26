@@ -52,7 +52,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             var path = parseResult.GetValueForArgument(_path);
             var manifest = FindManifest(path);
             if (manifest == null)
-                return Fail(console, $"there is no manifest.json in '{path}'. Name its folder, for example: eavfw-manifest lint src/MyApp.Models");
+                return Fail(console, $"there is no manifest.json in '{path}'. Name its folder, for example: {CommandTexts.Current.Lint} src/MyApp.Models");
 
             var since = parseResult.GetValueForOption(_since);
             if (since != null && !HasCommit(manifest, since))
@@ -96,7 +96,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 
         private static int Fail(IConsole console, string message)
         {
-            console.Error.WriteLine($"eavfw-manifest lint: error: {message}");
+            console.Error.WriteLine($"{CommandTexts.Current.Lint}: error: {message}");
             return 1;
         }
 

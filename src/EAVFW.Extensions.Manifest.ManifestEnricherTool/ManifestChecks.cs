@@ -12,13 +12,18 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool
     {
         /// <summary>Columns of views and forms that name an attribute the entity does not have.</summary>
         public static IEnumerable<string> FindUnknownColumns(JToken manifest) =>
+            FindColumnsWithoutAttribute(manifest).Select(column => column.Text);
+
+        /// <returns>The place in the manifest, such as <c>entities/Order/views/All/columns/Total</c>, and what to say.</returns>
+        public static IEnumerable<(string Path, string Text)> FindColumnsWithoutAttribute(JToken manifest) =>
             from entity in PropertiesOf(manifest["entities"])
             from kind in new[] { "view", "form" }
             from place in PropertiesOf(Get(entity.Value, $"{kind}s"))
             from column in PropertiesOf(Get(place.Value, "columns"))
             let missing = FindMissing(manifest, entity.Name, column.Name)
             where missing != null
-            select $"The {kind} '{place.Name}' of the entity '{entity.Name}' has the column '{column.Name}', but {missing}";
+            select ($"entities/{entity.Name}/{kind}s/{place.Name}/columns/{column.Name}",
+                $"The {kind} '{place.Name}' of the entity '{entity.Name}' has the column '{column.Name}', but {missing}");
 
         /// <summary>The name of the table comes from the plural name, unless collectionSchemaName is written out.</summary>
         public static IEnumerable<string> FindEntitiesWithoutTableName(JToken manifest) =>

@@ -44,7 +44,7 @@ public static class LintReport
             text.AppendLine();
         text.AppendLine(Summarize(result));
         if (result.Findings.Count > 0)
-            text.AppendLine($"Run 'eavfw-manifest lint --explain {result.Findings[0].Code}' to read more about a rule, with an example.");
+            text.AppendLine($"Run '{CommandTexts.Current.Lint} --explain {result.Findings[0].Code}' to read more about a rule, with an example.");
         return text.ToString();
     }
 

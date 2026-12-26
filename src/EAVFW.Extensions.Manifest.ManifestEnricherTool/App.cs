@@ -97,7 +97,7 @@ public class App : System.CommandLine.RootCommand
             console.WriteLine($"Warning: {warning}");
 
         if (warnings > 0)
-            console.WriteLine($"The linter has {warnings} more to say. Run 'eavfw-manifest lint' with the folder of the manifest to see it.");
+            console.WriteLine($"The linter has {warnings} more to say. Run '{CommandTexts.Current.Lint}' with the folder of the manifest to see it.");
 
         return 0;
     }
