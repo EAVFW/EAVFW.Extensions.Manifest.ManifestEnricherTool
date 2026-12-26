@@ -70,6 +70,6 @@ public sealed class NameNotForCode : LintRule
     private static string Suggest(string option)
     {
         var name = string.Join(" ", new string([.. option.Select(letter => char.IsLetterOrDigit(letter) ? letter : ' ')]).Split(' ', System.StringSplitOptions.RemoveEmptyEntries));
-        return name.Length == 0 ? "Other" : char.IsDigit(name[0]) ? $"No {name}" : name;
+        return name.Length == 0 ? "Other" : char.IsDigit(name[0]) ? $"Option {name}" : name;
     }
 }

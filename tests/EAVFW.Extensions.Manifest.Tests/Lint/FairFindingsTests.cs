@@ -70,7 +70,7 @@ public class FairFindingsTests
 
     [TestMethod]
     [DataRow("In-Transit", "\"In Transit\": { \"value\": 7, \"text\": \"In-Transit\" }")]
-    [DataRow("50%", "\"No 50\": { \"value\": 7, \"text\": \"50%\" }")]
+    [DataRow("50%", "\"Option 50\": { \"value\": 7, \"text\": \"50%\" }")]
     [DataRow("Won (late)", "\"Won late\": { \"value\": 7, \"text\": \"Won (late)\" }")]
     [DataRow("?", "\"Other\": { \"value\": 7, \"text\": \"?\" }")]
     public void AnOptionThatIsNoNameInCodeGetsOneThatIs(string option, string fix)
