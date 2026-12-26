@@ -1,4 +1,13 @@
-# EAVFW.Extensions.Manifest.ManifestEnricherTool
+# The tools for the manifest of EAVFW
+
+This repository has two tools that make the same complete manifest:
+
+- [`eavfw`](src/EAVFW.Cli/README.md) is for you and your coding agent: `dotnet eavfw generate`, `lint`, `show`, `new-version`.
+- `eavfw-manifest`, below, is for the build and for scripts. It also writes the SQL script for a database.
+
+They are released together with the same version. Use the same version of both in an app.
+
+## EAVFW.Extensions.Manifest.ManifestEnricherTool
 A DotNET CLI tool for expanding and enriching manifest.json
 
 ### Install the tool locally

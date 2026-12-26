@@ -34,3 +34,34 @@ jobs:
       #    path: |
       #      build/*
       #    retention-days: 5
+
+  eavfw:
+    name: eavfw on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code base
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: ./global.json
+
+      - name: Test the commands
+        run: dotnet test tests/EAVFW.Cli.Tests -c Release
+
+      - name: Pack
+        run: dotnet pack src/EAVFW.Cli -c Release -p:PackageVersion=0.0.1-build -o ./artifacts
+
+      - name: Install the package in a new app
+        run: scripts/try-package.sh ./artifacts 0.0.1-build
+
+      - name: The copy of the skill is the one of its commit
+        if: runner.os == 'Linux'
+        run: scripts/update-skill.sh --check
