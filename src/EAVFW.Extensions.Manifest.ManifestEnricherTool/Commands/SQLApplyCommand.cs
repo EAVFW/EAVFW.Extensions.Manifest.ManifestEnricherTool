@@ -1,7 +1,9 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using EAVFW.Extensions.Manifest.ManifestEnricherTool.DataSources;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
+using System.CommandLine.IO;
 using System.CommandLine.NamingConventionBinder;
 using System.CommandLine.Parsing;
 using System.IO;
@@ -35,33 +37,35 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 
     public class SQLUserCommand : Command
     {
-        public Option<string> ClientSecret = new Option<string>("ClientSecret", "");
-        public Option<string> ClientId = new Option<string>("ClientId", "");
-        public Option<string> Token = new Option<string>("Token", "");
-        public Option<string> Server = new Option<string>("Server", "");
-        public Option<string> DatabaseName = new Option<string>("DatabaseName", "");
-        public Option<string> ExternalUserName = new Option<string>("ExternalUserName", "");
-        public Option<string> ExternalUserObjId = new Option<string>("ExternalUserObjId", "");
+        public Option<string> ClientSecret = new Option<string>("--client-secret", "The secret of the application, to sign in to SQL Server with");
+        public Option<string> ClientId = new Option<string>("--client-id", "The application in Microsoft Entra, to sign in to SQL Server with");
+        public Option<string> Token = new Option<string>("--token", "A token to sign in to SQL Server with");
+        public Option<string> Server = new Option<string>("--server", "The SQL Server");
+        public Option<string> DatabaseName = new Option<string>("--database-name", "The database on the SQL Server");
+        public Option<string> ExternalUserName = new Option<string>("--external-user-name", "The name of the application in Microsoft Entra to give access");
+        public Option<string> ExternalUserObjId = new Option<string>("--external-user-objid", "The object id of the application to give access");
 
-        public SQLUserCommand() : base("add-user")
+        public SQLUserCommand() : base("add-user", "give an application access to an Azure SQL database")
         {
             Server.AddAlias("-S");
+            Server.AddAlias("Server");
             Add(Server);
 
-            ClientSecret.AddAlias("--client-secret");
+            ClientSecret.AddAlias("ClientSecret");
             Add(ClientSecret);
 
-            ClientId.AddAlias("--client-id");
+            ClientId.AddAlias("ClientId");
             Add(ClientId);
             DatabaseName.AddAlias("-d");
+            DatabaseName.AddAlias("DatabaseName");
             Add(DatabaseName);
 
              
-            Token.AddAlias("--token");
+            Token.AddAlias("Token");
             Add(Token);
-            ExternalUserName.AddAlias("--external-user-name");
+            ExternalUserName.AddAlias("ExternalUserName");
             Add(ExternalUserName);
-            ExternalUserObjId.AddAlias("--external-user-objid");
+            ExternalUserObjId.AddAlias("ExternalUserObjId");
             Add(ExternalUserObjId);
 
 
@@ -120,49 +124,106 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
     }
     public class SQLApplyCommand : Command
     {
-        public Option<string> ClientSecret = new Option<string>("ClientSecret", "");
-        public Option<string> ClientId = new Option<string>("ClientId", "");
-        public Option<string> Token = new Option<string>("Token", "");
-        public Option<string> Server = new Option<string>("Server", "");
-        public Option<string> DatabaseName = new Option<string>("DatabaseName", "");
-        public Option<string> Query = new Option<string>("Query", "");
+        public Option<string> ClientSecret = new Option<string>("--client-secret", "The secret of the application, to sign in to SQL Server with");
+        public Option<string> ClientId = new Option<string>("--client-id", "The application in Microsoft Entra, to sign in to SQL Server with");
+        public Option<string> Token = new Option<string>("--token", "A token to sign in to SQL Server with");
+        public Option<string> Server = new Option<string>("--server", "The SQL Server");
+        public Option<string> DatabaseName = new Option<string>("--database-name", "The database on the SQL Server");
+        public Option<string> Query = new Option<string>("--query", "A query to run last. The first value of the answer is shown");
 
-        public Option<string[]> Replacements = new Option<string[]>("Values");
-        public Option<string[]> Files = new Option<string[]>("Files");
+        public Option<string[]> Replacements = new Option<string[]>("--values", "Name=value, one or more. Each takes the place of $(Name) in the scripts");
+        public Option<string[]> Files = new Option<string[]>("--files", "The scripts, in the order to run them");
 
-        public SQLApplyCommand() : base("apply")
+        public DataSourceOptions DataSource = new DataSourceOptions();
+        public Option<string> ConnectionString = new Option<string>("--connection-string", "The database, for other sources than SQL Server");
+        public Option<string> Project = new Option<string>("--project", "The path to an EAV Model Project to upgrade the database to before the files run, for other sources than SQL Server");
+
+        public SQLApplyCommand() : base("apply", "run scripts on a database")
         {
             Server.AddAlias("-S");
+            Server.AddAlias("Server");
             Add(Server);
 
-            ClientSecret.AddAlias("--client-secret");
+            ClientSecret.AddAlias("ClientSecret");
             Add(ClientSecret);
 
-            ClientId.AddAlias("--client-id");
+            ClientId.AddAlias("ClientId");
             Add(ClientId);
 
             DatabaseName.AddAlias("-d");
+            DatabaseName.AddAlias("DatabaseName");
             Add(DatabaseName);
 
             Replacements.AddAlias("-v");
+            Replacements.AddAlias("Values");
             Add(Replacements);
             Replacements.AllowMultipleArgumentsPerToken = true;
 
             Query.AddAlias("-Q");
+            Query.AddAlias("Query");
             Add(Query);
 
             Files.AddAlias("-i");
+            Files.AddAlias("Files");
             Add(Files);
-            Token.AddAlias("--token");
+            Token.AddAlias("Token");
             Add(Token);
 
             Files.AllowMultipleArgumentsPerToken = true;
 
+            DataSource.AddTo(this);
+            Add(ConnectionString);
+            Add(Project);
+            AddValidator(ValidateDataSource);
 
             Handler = CommandHandler.Create<ParseResult, IConsole>(Run);
         }
 
-        private async Task Run(ParseResult arg1, IConsole arg2)
+        private void ValidateDataSource(CommandResult command)
+        {
+            var isSqlServer = DataSource.IsSqlServer(command);
+            var hasConnectionString = command.FindResultFor(ConnectionString) != null;
+
+            if (isSqlServer && (hasConnectionString || command.FindResultFor(Project) != null))
+                command.ErrorMessage = "SQL Server is reached with -S and -d. --connection-string and --project are for the other data sources.";
+            else if (!isSqlServer && !hasConnectionString)
+                command.ErrorMessage = "--connection-string is required for this data source.";
+        }
+
+        private async Task<int> Run(ParseResult arg1, IConsole arg2)
+        {
+            if (arg1.GetValueForOption(ConnectionString) != null)
+                return await RunDataSource(arg1, arg2);
+
+            await RunSqlServer(arg1, arg2);
+            return 0;
+        }
+
+        private async Task<int> RunDataSource(ParseResult arg1, IConsole arg2)
+        {
+            var project = arg1.GetValueForOption(Project) is string path ? new ManifestProject(path) : null;
+            if (project?.FindProblems() is { Count: > 0 } problems)
+            {
+                arg2.Error.WriteLine(string.Join(Environment.NewLine, problems));
+                return 1;
+            }
+
+            var applier = new DataSourceApplier(DataSource.GetDataSource(arg1), arg1.GetValueForOption(ConnectionString));
+            var values = ExtractReplacemets(arg1.GetValueForOption(Replacements) ?? []);
+            var scriptValues = new ScriptValues(values);
+
+            if (project != null)
+                await applier.MigrateAsync(project, values.GetValueOrDefault("DBSchema", "dbo"));
+
+            await applier.RunAsync(arg1.GetValueForOption(Files) ?? [], scriptValues);
+
+            if (arg1.GetValueForOption(Query) is string query && !string.IsNullOrWhiteSpace(query))
+                arg2.WriteLine("Result: " + await applier.QueryAsync(query));
+
+            return 0;
+        }
+
+        private async Task RunSqlServer(ParseResult arg1, IConsole arg2)
         {
             var clientid = arg1.GetValueForOption(ClientId);
             var clientSecret = arg1.GetValueForOption(ClientSecret);

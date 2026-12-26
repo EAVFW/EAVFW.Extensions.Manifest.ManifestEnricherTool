@@ -18,7 +18,7 @@ namespace EAVFW.Extensions.Docs.Extractor
         {
             var assembly = LoadAssembly(assemblyInfo, assemblies);
 
-            var implementingTypes = assembly.GetTypes()
+            var implementingTypes = GetLoadableTypes(assembly)
                 .Where(t => typeof(IPlugin).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract);
 
             var plugins =
@@ -44,7 +44,16 @@ namespace EAVFW.Extensions.Docs.Extractor
             var dictionary = new Dictionary<string, AssemblyInfo>();
             foreach (var file in assemblies)
             {
-                var assemblyName = AssemblyName.GetAssemblyName(file);
+                AssemblyName assemblyName;
+                try
+                {
+                    assemblyName = AssemblyName.GetAssemblyName(file);
+                }
+                catch (BadImageFormatException)
+                {
+                    // A library without .NET code, such as the one of SQLite.
+                    continue;
+                }
 
                 dictionary.TryAdd(assemblyName.Name!, new AssemblyInfo
                 {
@@ -63,6 +72,26 @@ namespace EAVFW.Extensions.Docs.Extractor
             return assembly;
         }
 
+        /// <summary>The types that can be loaded, with a warning about what is missing for the rest.</summary>
+        private static IReadOnlyCollection<Type> GetLoadableTypes(Assembly assembly)
+        {
+            try
+            {
+                return assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException exception)
+            {
+                foreach (var reason in exception.LoaderExceptions.Select(e => e?.Message).Where(m => m != null).Distinct())
+                    Console.Error.WriteLine($"Warning: some types of {assembly.GetName().Name} are left out. {reason}");
+
+                return exception.Types.Where(type => type != null).ToArray();
+            }
+        }
+
+        /// <summary>By name, because the assembly may bring another version of the workflow engine.</summary>
+        private static bool IsWorkflow(Type type) =>
+            type.GetInterfaces().Any(i => i.FullName == typeof(IWorkflow).FullName);
+
         /// <inheritdoc/>
         public Dictionary<string, EntityDefinition> ExtractWizardDocumentation(FileInfo manifestFile,
             FileInfo assemblyInfo, string[] assemblies)
@@ -70,8 +99,8 @@ namespace EAVFW.Extensions.Docs.Extractor
             var assembly = LoadAssembly(assemblyInfo, assemblies);
 
             // Preloading types to easily query for documentation
-            var workflows = assembly.GetTypes()
-                .Where(type => !type.IsAbstract && !type.IsInterface && typeof(IWorkflow).IsAssignableFrom(type))
+            var workflows = GetLoadableTypes(assembly)
+                .Where(type => !type.IsAbstract && !type.IsInterface && IsWorkflow(type))
                 .ToDictionary(x => x.Name, x => x);
 
             // Load manifest
@@ -119,7 +148,7 @@ namespace EAVFW.Extensions.Docs.Extractor
             foreach (var (key, value) in actionsWithWorkflows)
             {
                 if (workflows.TryGetValue(value.Workflow, out var type))
-                    value.AdditionalFields["x-workflowSummary"] = type.GetDocumentation();
+                    (value.AdditionalFields ??= new())["x-workflowSummary"] = type.GetDocumentation();
             }
 
             return simpleManifest;

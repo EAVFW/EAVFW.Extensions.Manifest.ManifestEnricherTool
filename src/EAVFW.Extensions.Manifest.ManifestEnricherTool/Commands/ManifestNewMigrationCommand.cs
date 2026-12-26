@@ -17,7 +17,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
     
     public class ManifestNewMigrationCommand : Command
     {
-        public Argument<string> ProjectPath = new Argument<string>("--project-path", "The project path to EAV Model Project");
+        public Argument<string> ProjectPath = new Argument<string>("project-path", "The project path to EAV Model Project");
         public Option<string> SubModelName = new Option<string>("--sub-module-name", "Generate a new sub model with this name");
 
         private readonly ILogger<ManifestNewMigrationCommand> logger;
@@ -37,7 +37,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 
             Handler = CommandHandler.Create<ParseResult, IConsole>(Run);
         }
-        private async Task Run(ParseResult parseResult, IConsole console)
+        private async Task<int> Run(ParseResult parseResult, IConsole console)
         {
            
             
@@ -48,7 +48,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             {
                 logger.LogWarning("No Git repository found for the specified project path: {Path}", ProjectPath.GetValue(parseResult));
                 // Optionally, you could return here or continue without git features
-                return;
+                return 1;
             }
             using var repo = new Repository(repoRoot);
 
@@ -56,7 +56,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             {
 
                 logger.LogWarning("Please commit or stash your current changes.");
-                return;
+                return 1;
             }
 
             //TODO run the generate command first.
@@ -67,21 +67,50 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             if (!files.Any() || files.Skip(1).Any())
             {
                 logger.LogWarning("The generated Manifest was not found: {Files}", String.Join(",",files));
-                return;
+                return 1;
 
             }
 
             var file = files.Single();
             var manifest_gen = JToken.Parse(File.ReadAllText(file));
             var version_gen = manifest_gen.SelectToken("$.version");
-            File.Copy(file, $"{Path.GetDirectoryName(file)}/../manifests/manifest.{version_gen}.g.json");
 
-            var semversion = Semver.SemVersion.Parse(version_gen.ToString(), Semver.SemVersionStyles.Strict);
+            if (!Semver.SemVersion.TryParse(version_gen?.ToString(), Semver.SemVersionStyles.Strict, out var semversion))
+            {
+                logger.LogWarning("The version '{Version}' in {File} is not a version like 1.0.0. Correct it in manifest.json and make the complete manifest again.", version_gen, file);
+                return 1;
+            }
 
-            var manifst = JToken.Parse(File.ReadAllText($"{Path.GetDirectoryName(file)}/../manifest.json"));
-            var version = manifst.SelectToken("$.version");
-            version.Replace(semversion.WithPatch(semversion.Patch + 1).ToString());
-            File.WriteAllText($"{Path.GetDirectoryName(file)}/../manifest.json", manifst.ToString(Formatting.Indented));
+            var projectPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file), ".."));
+            var kept = Path.Combine(projectPath, "manifests", $"manifest.{version_gen}.g.json");
+
+            if (File.Exists(kept))
+            {
+                logger.LogWarning("Version {Version} is already kept in {File}. Make the complete manifest again, and check the version in manifest.json.", version_gen, kept);
+                return 1;
+            }
+
+            var newer = ManifestMerger.GetManifestFiles(projectPath)
+                .FirstOrDefault(part => File.GetLastWriteTimeUtc(part) > File.GetLastWriteTimeUtc(file));
+
+            if (newer != null)
+            {
+                logger.LogWarning("{Manifest} is newer than {File}. Make the complete manifest again before you keep it.", newer, file);
+                return 1;
+            }
+
+            try
+            {
+                ManifestText.SetVersion(Path.Combine(projectPath, "manifest.json"), semversion.WithPatch(semversion.Patch + 1).ToString());
+            }
+            catch (InvalidDataException exception)
+            {
+                logger.LogWarning("{File}: {Reason}", Path.Combine(projectPath, "manifest.json"), exception.Message);
+                return 1;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(kept));
+            File.Copy(file, kept);
 
             var name = SubModelName.GetValue(parseResult);
             if (!string.IsNullOrEmpty(name))
@@ -107,6 +136,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
             }
 
             logger.LogInformation("Done");
+            return 0;
         }
     }
 }

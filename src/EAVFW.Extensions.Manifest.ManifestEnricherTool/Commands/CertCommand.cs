@@ -1,30 +1,42 @@
 ﻿using System;
 using System.CommandLine;
+using System.CommandLine.IO;
 using System.CommandLine.NamingConventionBinder;
 using System.CommandLine.Parsing;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 
 namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 {
     public class CertCommand : Command
     {
-        public Option<string> Subject = new Option<string>("Subject", "");
+        public Option<string> Subject = new Option<string>("--subject", "The subject of the certificates, such as CN=acme");
 
-        public CertCommand() : base("certs", "generalte certs files")
+        public CertCommand() : base("certs", "generate certificate files")
         {
-            Subject.AddAlias("--subject");
+            Subject.AddAlias("Subject");
+            Subject.IsRequired = true;
             Add(Subject);
 
             Handler = CommandHandler.Create<ParseResult, IConsole>(Run);
         }
 
-        private async Task Run(ParseResult parseResult, IConsole console)
+        private int Run(ParseResult parseResult, IConsole console)
         {
-            var subject = parseResult.GetValueForOption(Subject);// "CN=MCOIDC";
+            var subject = parseResult.GetValueForOption(Subject);
+
+            try
+            {
+                _ = new X500DistinguishedName(subject);
+            }
+            catch (CryptographicException)
+            {
+                console.Error.WriteLine($"'{subject}' is not the subject of a certificate. Write it like CN=acme.");
+                return 1;
+            }
+
             {
                 using var algorithm = RSA.Create(keySizeInBits: 2048);
 
@@ -69,6 +81,8 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
                 var data = certificate.Export(X509ContentType.Pfx, "password");
                 File.WriteAllBytes(subject+"Signing.pfx", data);
             }
+
+            return 0;
             }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,9 +28,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool
             _moduleMetadataEnricher.AddSource(jtokenRaw, path.Name);
             var jsonRaw = jtokenRaw as JObject;
 
-            var others = Directory.GetFiles(path.DirectoryName!, "manifest.*.json")
-                .Where(c => !string.Equals("manifest.schema.json", System.IO.Path.GetFileName(c),
-                    StringComparison.OrdinalIgnoreCase));
+            var others = GetParts(path.DirectoryName!);
 
             foreach (var other in others)
             {
@@ -56,6 +55,15 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool
 
             return jsonRaw;
         }
+
+        /// <summary>The manifest of a project and the parts that are merged with it.</summary>
+        public static IEnumerable<string> GetManifestFiles(string folder) =>
+            GetParts(folder).Prepend(Path.Combine(folder, "manifest.json"));
+
+        private static IEnumerable<string> GetParts(string folder) =>
+            Directory.GetFiles(folder, "manifest.*.json")
+                .Where(c => !string.Equals("manifest.schema.json", System.IO.Path.GetFileName(c),
+                    StringComparison.OrdinalIgnoreCase));
 
         private static void CleanModuleLocationSource(JToken jToken, Matcher matcher, string path)
         {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,6 +16,7 @@ namespace EAVFW.Extensions.Docs.Generator
         private Dictionary<string, EntityDefinition> _wizards;
         private IEnumerable<PluginDocumentation> _pluginDocumentations;
         private ManifestDefinition _manifestObject;
+        private IReadOnlyDictionary<string, EntityDefinition> _written;
 
         private ISchemaNameManager _schemaNameManager = new DefaultSchemaNameManager();
 
@@ -35,25 +37,26 @@ namespace EAVFW.Extensions.Docs.Generator
             _manifestObject = generatedManifest;
         }
 
+        /// <summary>The file the entity was written in, or null when the manifest does not say.</summary>
+        private static string GetSource(EntityDefinition entity) =>
+            entity.AdditionalFields?.GetValueOrDefault("moduleSource")?.ToString();
+
+        /// <summary>The link to the heading of an entity.</summary>
+        private static string ToAnchor(string entity) => entity.Replace(' ', '-');
+
         private string BuildAttributeDescription(AttributeObjectDefinition attribute, string key)
         {
             var s = "";
-            var _component = "manifest.loi.json";
             if (attribute.AttributeType.Type == "lookup")
             {
                 var lookup = attribute.AttributeType.ReferenceType;
-                _manifestObject.Entities.FirstOrDefault(x => x.Key == lookup).Value.AdditionalFields
-                    .TryGetValue("moduleSource", out var source);
 
-                if (source.ToString() == _component)
-                {
-                    s +=
-                        $"Lookup: [{attribute.AttributeType.ReferenceType}](#{_schemaNameManager.ToSchemaName(attribute.AttributeType.ReferenceType)})<br/>";
-                }
+                if (_written.ContainsKey(lookup))
+                    s += $"Lookup: [{lookup}](#{ToAnchor(lookup)})<br/>";
+                else if (_manifestObject.Entities.TryGetValue(lookup, out var entity) && GetSource(entity) is string source)
+                    s += $"Lookup: {lookup} ({source})<br/>";
                 else
-                {
-                    s += $"Lookup: {attribute.AttributeType.ReferenceType} ({source})<br/>";
-                }
+                    s += $"Lookup: {lookup}<br/>";
             }
 
             if (attribute.AttributeType.Type == "Choice")
@@ -94,10 +97,11 @@ namespace EAVFW.Extensions.Docs.Generator
             if (!string.IsNullOrWhiteSpace(component))
             {
                 entitiesToWrite = entitiesToWrite.Where(entity =>
-                        entity.Value.AdditionalFields.ContainsKey("moduleSource") &&
-                        entity.Value.AdditionalFields["moduleSource"].ToString() == component)
+                        GetSource(entity.Value) == component)
                     .ToDictionary(x => x.Key, x => x.Value);
             }
+
+            _written = entitiesToWrite;
 
             await writer.WriteLineAsync("## Table of contents");
 
@@ -105,7 +109,7 @@ namespace EAVFW.Extensions.Docs.Generator
             await writer.WriteLineAsync("1. [Class diagram](#Class-diagram)");
             foreach (var (key, value) in entitiesToWrite)
             {
-                await writer.WriteLineAsync($"{index++}. [{key}](#{key.Replace(' ', '-')})");
+                await writer.WriteLineAsync($"{index++}. [{key}](#{ToAnchor(key)})");
             }
 
             await writer.WriteLineAsync("# Class diagram");
@@ -145,10 +149,10 @@ namespace EAVFW.Extensions.Docs.Generator
                     await writer.WriteLineAsync("| Type | Value |");
                     await writer.WriteLineAsync("|------|-------|");
 
-                    foreach (var (k, triggerDefinition) in wizardDefinition.Triggers)
+                    foreach (var (k, triggerDefinition) in wizardDefinition.Triggers ?? new())
                     {
                         if (string.IsNullOrWhiteSpace(triggerDefinition.Form))
-                            await writer.WriteLineAsync($"| Ribbon | {triggerDefinition.AdditionalFields["Ribbon"]?.ToString()} |");
+                            await writer.WriteLineAsync($"| Ribbon | {GetRibbon(triggerDefinition)} |");
                         else
                             await writer.WriteLineAsync($"| Form | {triggerDefinition.Form} |");
                     }
@@ -169,6 +173,9 @@ namespace EAVFW.Extensions.Docs.Generator
                 await writer.WriteLineAsync("_No wizards_");
             }
         }
+
+        private static string GetRibbon(TriggerDefinition trigger) => trigger.AdditionalFields?
+            .FirstOrDefault(field => string.Equals(field.Key, "ribbon", StringComparison.OrdinalIgnoreCase)).Value?.ToString();
 
         private string GetVisibleString(string visible)
         {
@@ -285,8 +292,7 @@ namespace EAVFW.Extensions.Docs.Generator
             if (!string.IsNullOrWhiteSpace(component))
             {
                 entities = manifest.Entities.Where(entity =>
-                        entity.Value.AdditionalFields.ContainsKey("moduleSource") &&
-                        entity.Value.AdditionalFields["moduleSource"].ToString() == component)
+                        GetSource(entity.Value) == component)
                     .ToDictionary(x => x.Key, x => x.Value);
             }
 

@@ -39,7 +39,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
 
         [Alias("-o")]
         [Alias("--output")]
-        [Description("Output directory for genreated documentation source files")]
+        [Description("Output directory for generated documentation source files")]
         public DirectoryInfo OutputOption { get; set; }
 
         [Alias("-t")]
@@ -69,13 +69,13 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
         {
             if (IsMissingOptions(out var missing))
             {
-                Console.WriteLine("The following options are missed: " + string.Join(", ", missing));
+                Console.WriteLine("The following options are missing: " + string.Join(", ", missing));
                 return 126;
             }
 
             if (!AssemblyPathOption.Exists)
             {
-                Console.WriteLine("Assembly does not exists");
+                Console.WriteLine("The assembly does not exist: " + AssemblyPathOption.FullName);
                 return 1;
             }
 
@@ -125,7 +125,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
         {
             if (!ManifestPathOption?.Exists ?? true)
             {
-                Console.WriteLine("Manifest does not exists");
+                Console.WriteLine("The complete manifest does not exist. Give it with -gm.");
                 return 1;
             }
 
@@ -163,6 +163,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
                 WriteIndented = true
             });
 
+            OutputOption?.Create();
             var path = CalculateFullPath("plugins.json");
             await File.WriteAllTextAsync(path, jsonString);
 
@@ -184,12 +185,12 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
             missing = new List<string>();
 
             if (AssemblyPathOption == null)
-                missing.Add(nameof(AssemblyPathOption));
+                missing.Add("--assembly");
 
-            if (ProbePathOption == null)
-                missing.Add(nameof(ProbePathOption));
+            if (ProbePathOption?.Any() != true)
+                missing.Add("--probing-pattern");
 
-            return false;
+            return missing.Count > 0;
         }
 
         private void DebugMsg(string msg)
