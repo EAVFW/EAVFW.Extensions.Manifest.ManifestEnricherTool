@@ -60,7 +60,8 @@ public sealed class ColumnNamesUnknownAttribute : LintRule
         var meant = entity.AllAttributes.FirstOrDefault(attribute => attribute.LogicalName == name.ToLowerInvariant())?.Key
             ?? Similar.Find(entity.AllAttributes.Select(attribute => attribute.Key), name);
         return meant == null
-            ? $"Add the attribute '{name}' to '{entity.Key}', or use one of: {string.Join(", ", entity.AllAttributes.Select(attribute => attribute.Key).Take(20))}."
+            ? $"Add the attribute '{name}' to '{entity.Key}'" +
+                (entity.AllAttributes.Any() ? $", or use one of: {string.Join(", ", entity.AllAttributes.Select(attribute => attribute.Key).Take(20))}." : ".")
             : $"Write '{meant}', the key of the attribute.";
     }
 }

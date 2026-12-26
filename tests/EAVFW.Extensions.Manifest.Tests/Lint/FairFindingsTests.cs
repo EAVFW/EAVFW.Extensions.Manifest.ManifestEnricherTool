@@ -102,6 +102,34 @@ public class FairFindingsTests
         CollectionAssert.AreEqual(expected, codes);
     }
 
+    /// <summary>An app can also use the names without code, and then it works.</summary>
+    [TestMethod]
+    [DataRow("<EAVFrameworkSourceGenerator>True</EAVFrameworkSourceGenerator>", LintSeverity.Error)]
+    [DataRow("", LintSeverity.Warning)]
+    public void ANameForCodeIsAnErrorOnlyWhereCodeIsMade(string property, LintSeverity severity)
+    {
+        using var project = new LintProject("""
+            { "entities": { "Order": { "pluralName": "Orders", "attributes": {
+              "2nd Name": { "type": "string", "isPrimaryField": true }, "Order": { "type": "string" }
+            } } } }
+            """).Write("src/Crm.Models/Crm.Models.csproj", $"<Project><PropertyGroup>{property}</PropertyGroup></Project>");
+
+        CollectionAssert.AreEqual(new[] { severity, severity }, project.Lint().Findings.Select(finding => finding.Severity).ToArray());
+    }
+
+    [TestMethod]
+    public void AListOfColumnsIsAWarningAsTheRestOfTheAppWorks()
+    {
+        var finding = Lint("""
+            { "entities": { "Order": { "pluralName": "Orders", "views": { "All": { "columns": ["Number"] } },
+              "attributes": { "Number": { "type": "string", "isPrimaryField": true } } } } }
+            """).Single();
+
+        Assert.AreEqual("list-instead-of-object", finding.Code);
+        Assert.AreEqual(LintSeverity.Warning, finding.Severity);
+        StringAssert.Contains(finding.Fix, "\"columns\": { \"Number\": {} }");
+    }
+
     [TestMethod]
     public void OptionsWrittenAsAListGetTheirNumbers()
     {

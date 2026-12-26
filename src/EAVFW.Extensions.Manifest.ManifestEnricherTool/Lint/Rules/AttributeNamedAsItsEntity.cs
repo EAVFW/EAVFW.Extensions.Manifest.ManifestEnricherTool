@@ -11,7 +11,8 @@ public sealed class AttributeNamedAsItsEntity : LintRule
 
     public override string Explanation =>
         "The entity becomes a class in C# and the attribute a property in it, and a property cannot have the name of its class. A lookup " +
-        "also becomes a property without 'Id' at the end. The project of the models then does not build.";
+        "also becomes a property without 'Id' at the end. The project of the models then does not build. It is a warning " +
+        "when no code is made from the manifest.";
 
     public override LintExample Example { get; } = new(
         Wrong: """
@@ -33,5 +34,5 @@ public sealed class AttributeNamedAsItsEntity : LintRule
         let entity = attribute.Entity.SchemaName
         where name != null && entity != null && (name == entity || attribute.IsLookup && name == entity + "Id")
         select Report(attribute.Position, attribute.Path, $"the attribute becomes a property '{entity}' in the class '{entity}', which C# does not allow.",
-            attribute.IsLookup ? $"Write another key, such as 'Parent {attribute.Key}'." : $"Write another key, such as '{attribute.Key} Name'.");
+            attribute.IsLookup ? $"Write another key, such as 'Parent {attribute.Key}'." : $"Write another key, such as '{attribute.Key} Name'.", context.CodeSeverity);
 }

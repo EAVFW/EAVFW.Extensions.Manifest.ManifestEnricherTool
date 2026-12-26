@@ -64,11 +64,12 @@ namespace EAVFW.Extensions.Manifest.Tests
         {
             var (code, folder) = await Generate("""
                 { "version": "1.0.0", "entities": { "Widget": { "pluralName": "Widgets", "attributes": {
-                    "Name": { "type": "string", "isPrimaryField": true }, "2nd Name": { "type": "string" } } } } }
+                    "Name": { "type": "string", "isPrimaryField": true }, "Stage": { "type": { "type": "choice", "name": "Stage", "options": {} } } } } } }
                 """);
 
             Assert.AreEqual(0, code);
-            StringAssert.Contains(_console.Out.ToString(), $"{Path.Combine(folder, "manifest.json")}(2,59): warning name-not-for-code: ");
+            StringAssert.Contains(_console.Out.ToString(), $"{Path.Combine(folder, "manifest.json")}(2,");
+            StringAssert.Contains(_console.Out.ToString(), ": warning choice-without-options: ");
             Assert.IsFalse(_console.Out.ToString()!.Contains("more to say"));
         }
 

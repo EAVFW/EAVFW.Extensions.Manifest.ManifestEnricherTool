@@ -30,6 +30,7 @@ public sealed class LintContext
     private readonly Lazy<IReadOnlyList<ManifestPlace>> _places;
     private readonly Lazy<ModelChanges> _changes;
     private readonly Lazy<ProjectFiles> _project;
+    private readonly Lazy<bool> _makesCode;
 
     public LintContext(string folder, LintManifest manifest, IReadOnlyList<KeptManifest> kept, LintSettings settings)
     {
@@ -40,6 +41,8 @@ public sealed class LintContext
         _places = new Lazy<IReadOnlyList<ManifestPlace>>(() => [.. Walk(null, ManifestKeys.Manifest, "", "", Manifest.Root, null)]);
         _changes = new Lazy<ModelChanges>(() => Newest == null ? null : new ModelChanges(Newest.Manifest, Manifest));
         _project = new Lazy<ProjectFiles>(() => new ProjectFiles(Folder));
+        _makesCode = new Lazy<bool>(() => Directory.Exists(Folder) && Directory.EnumerateFiles(Folder, "*.csproj")
+            .Any(file => File.ReadAllText(file).Contains("SourceGenerator", StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>The folder of the manifest.</summary>
@@ -64,6 +67,11 @@ public sealed class LintContext
     public ModelChanges Changes => _changes.Value;
 
     public ProjectFiles Project => _project.Value;
+
+    /// <summary>
+    /// How bad a name is that C# does not take: the project beside the manifest makes code from it, or the names are used without code.
+    /// </summary>
+    public LintSeverity CodeSeverity => _makesCode.Value ? LintSeverity.Error : LintSeverity.Warning;
 
     public IReadOnlyList<ManifestPlace> Places => _places.Value;
 
