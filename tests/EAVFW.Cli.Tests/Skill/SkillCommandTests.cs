@@ -77,6 +77,8 @@ public class SkillCommandTests
         Assert.AreEqual(2, json.RootElement.GetProperty("replaced").GetArrayLength());
         Assert.AreEqual(2, json.RootElement.GetProperty("removed").GetArrayLength());
         StringAssert.Contains(ReportText.Write(report), $"~ {Claude}/SKILL.md");
+        StringAssert.Contains(ReportText.Write(report), $"- {Claude}/references/old.md");
+        StringAssert.Contains(ReportText.Write(report), $"+ {Claude}: 1 new file\n");
     }
 
     [TestMethod]

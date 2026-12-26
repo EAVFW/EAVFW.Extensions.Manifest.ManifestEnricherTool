@@ -85,6 +85,13 @@ public sealed class SkillCommand : ReportingCommand
         var replaced = Of(SkillChangeKind.Replaced);
         var removed = Of(SkillChangeKind.Removed);
         var added = Of(SkillChangeKind.New);
+
+        // There are many, and nothing was lost by them. Their names are in the JSON.
+        IEnumerable<string> AddedIn() => changes
+            .Select(change => (change.Folder, New: change.Files.Count(file => file.Kind == SkillChangeKind.New)))
+            .Where(change => change.New > 0)
+            .Select(change => $"  + {Name(app, change.Folder)}: {Count(change.New, "new file")}\n");
+
         return new SkillReport
         {
             Command = "skill",
@@ -92,7 +99,7 @@ public sealed class SkillCommand : ReportingCommand
             Written = Of(SkillChangeKind.New, SkillChangeKind.Replaced),
             Replaced = replaced,
             Removed = removed,
-            Details = string.Concat([.. replaced.Select(file => $"  ~ {file}\n"), .. removed.Select(file => $"  - {file}\n"), .. added.Select(file => $"  + {file}\n")]),
+            Details = string.Concat([.. replaced.Select(file => $"  ~ {file}\n"), .. removed.Select(file => $"  - {file}\n"), .. AddedIn()]),
             Next = replaced.Length + removed.Length > 0
                 ? [
                     $"See what changed: git diff -- {string.Join(' ', folders.Select(folder => Name(app, folder)))}",
