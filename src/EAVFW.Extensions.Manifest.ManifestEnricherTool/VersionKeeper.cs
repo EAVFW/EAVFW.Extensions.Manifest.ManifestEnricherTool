@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Semver;
 
@@ -27,11 +28,16 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool
         public static SemVersion Begin(string folder, string manifest, string complete, SemVersion version)
         {
             var next = GetNext(version);
-            ManifestText.SetVersion(manifest, next.ToString());
+            ManifestText.ReplaceVersion(File.ReadAllText(manifest), next.ToString());
 
+            // The kept file comes first, and whole. If it stops here, one runs it again, and the version is raised then.
             var kept = GetKeptFile(folder, version.ToString());
             Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
-            File.Copy(complete, kept);
+            var unfinished = $"{kept}.{Environment.ProcessId}.tmp";
+            File.Copy(complete, unfinished, overwrite: true);
+            File.Move(unfinished, kept);
+
+            ManifestText.SetVersion(manifest, next.ToString());
             return next;
         }
     }

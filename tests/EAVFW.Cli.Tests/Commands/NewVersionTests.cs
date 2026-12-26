@@ -95,6 +95,26 @@ public class NewVersionTests
     }
 
     [TestMethod]
+    public async Task When_it_stops_half_way_one_runs_it_again()
+    {
+        using var app = new TestApp();
+        app.Commit();
+        await app.StartAsync();
+        var manifest = Path.Combine(app.Folder, "manifest.json");
+        File.SetAttributes(manifest, FileAttributes.ReadOnly);
+
+        Assert.AreEqual(3, (await app.RunAsync("new-version")).Code);
+        StringAssert.Contains(app.ManifestText, "1.0.0");
+
+        File.SetAttributes(manifest, FileAttributes.Normal);
+        await app.SucceedAsync("new-version");
+
+        StringAssert.Contains(app.ManifestText, "1.0.1");
+        CollectionAssert.AreEqual(new[] { "manifest.1.0.0.g.json" },
+            Directory.GetFiles(Path.Combine(app.Folder, "manifests")).Select(Path.GetFileName).ToArray());
+    }
+
+    [TestMethod]
     public async Task A_version_that_is_kept_already_stays_as_it_is()
     {
         using var app = new TestApp();
