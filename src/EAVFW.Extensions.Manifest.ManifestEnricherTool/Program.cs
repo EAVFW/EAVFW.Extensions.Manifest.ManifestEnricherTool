@@ -23,6 +23,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool
                .AddLogging(configure =>
                {
                    configure.SetMinimumLevel(LogLevel.Debug);
+                   configure.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
                    configure.AddDebug();
                    configure.AddConsole();
                })
