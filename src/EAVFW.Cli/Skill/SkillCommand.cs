@@ -103,7 +103,7 @@ public sealed class SkillCommand : ReportingCommand
             Next = replaced.Length + removed.Length > 0
                 ? [
                     $"See what changed: git diff -- {string.Join(' ', folders.Select(folder => Name(app, folder)))}",
-                    "If somebody had written rules of your own in these files, the last commit still has them. Put them in a skill of your own.",
+                    "If somebody had written rules in these files, the last commit still has them. Put them in a skill of your own.",
                     "Commit the skill.",
                 ]
                 : ["Commit the skill."],
