@@ -35,7 +35,7 @@ internal sealed class EavfwTools(ChildCommand child)
     private Task<CallToolResult> Lint(
         [Description(Model)] string? model = null,
         [Description("The commit that the kept versions are compared with, such as origin/main. The last commit without it.")] string? since = null,
-        [Description("The code of a rule, such as unknown-column, to read more about it. 'all' lists the rules. Nothing is checked then.")] string? explain = null,
+        [Description("The code of a rule, such as column-names-unknown-attribute, to read more about it. 'all' lists the rules. Nothing is checked then.")] string? explain = null,
         CancellationToken cancellation = default) =>
         RunAsync("lint", writes: false, cancellation, ("--model", model), ("--since", since), ("--explain", explain));
 
