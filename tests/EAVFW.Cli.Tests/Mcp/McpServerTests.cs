@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using EAVFW.Cli.Tests.Commands;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -85,6 +86,39 @@ public class McpServerTests
     }
 
     [TestMethod]
+    public async Task An_entity_is_added_with_the_tools_alone()
+    {
+        using var app = new TestApp();
+        app.Commit();
+        await app.StartAsync();
+        await using var client = await StartAsync(app.Root);
+
+        var shown = await SucceedAsync("show", ("entity", "Company"));
+        Assert.AreEqual("Company", shown.GetProperty("entities")[0].GetProperty("key").GetString());
+
+        await SucceedAsync("new_version");
+        Assert.IsTrue(app.Has("manifests/manifest.1.0.0.g.json"));
+
+        app.Edit("\"entities\": {", "\"entities\": { \"Order\": { \"pluralName\": \"Orders\", \"attributes\": { \"Name\": { \"isPrimaryField\": true } } },");
+        var made = await SucceedAsync("generate");
+        Assert.AreEqual("add-table", made.GetProperty("changes")[0].GetProperty("kind").GetString());
+        StringAssert.Contains(app.Read("obj/manifest.g.json"), "Orders");
+
+        // Asked for at the same time, they take turns.
+        await Task.WhenAll(SucceedAsync("generate"), SucceedAsync("lint"), SucceedAsync("generate"), SucceedAsync("show"));
+
+        var rules = await SucceedAsync("lint", ("explain", "all"));
+        Assert.IsTrue(rules.GetProperty("rules").GetArrayLength() > 10);
+
+        async Task<JsonElement> SucceedAsync(string tool, params (string Name, string Value)[] arguments)
+        {
+            var result = await client.CallToolAsync(tool, arguments.ToDictionary(argument => argument.Name, argument => (object?)argument.Value));
+            Assert.AreNotEqual(true, result.IsError, result.StructuredContent?.GetRawText());
+            return result.StructuredContent!.Value;
+        }
+    }
+
+    [TestMethod]
     [DataRow("lint", "model", "--help")]
     [DataRow("lint", "model", "no such folder")]
     [DataRow("generate", "model", "no such folder")]
@@ -122,10 +156,12 @@ public class McpServerTests
         await SendAsync("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""");
         await AnswerAsync(2);
 
+        using var app = new TestApp();
+        app.Commit();
         var id = 3;
-        foreach (var tool in new[] { "generate", "lint", "show", "new_version" })
+        foreach (var (tool, model) in new[] { "generate", "lint", "show", "new_version" }.SelectMany(tool => new[] { (tool, _folder), (tool, app.Folder) }))
         {
-            await SendAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id, method = "tools/call", @params = new { name = tool, arguments = new { model = _folder } } }));
+            await SendAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id, method = "tools/call", @params = new { name = tool, arguments = new { model } } }));
             var answer = await AnswerAsync(id++);
             Assert.IsTrue(answer.GetProperty("result").TryGetProperty("structuredContent", out _), answer.GetRawText());
         }

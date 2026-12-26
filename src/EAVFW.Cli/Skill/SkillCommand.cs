@@ -124,7 +124,15 @@ public sealed class SkillCommand : ReportingCommand
                 break;
         }
 
-        throw new CalledWrongException("There is no app here: no folder has src/*/manifest.json.", "Go to the folder of the app, or name it: dotnet eavfw skill --folder <app>");
+        try
+        {
+            // The project can name another file than manifest.json.
+            return AppModel.Find(null).Root;
+        }
+        catch (CalledWrongException)
+        {
+            throw new CalledWrongException("There is no app here: no model in this folder, and none in src/*/ of a folder above it.", "Go to the folder of the app, or name it: dotnet eavfw skill --folder <app>");
+        }
     }
 
     private static string? GetWorkingDirectory(string git)
