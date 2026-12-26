@@ -47,6 +47,21 @@ The tool can be uninstalled globally by:
 $ dotnet tool uninstall --global EAVFW.Extensions.Manifest.ManifestEnricherTool
 ```
 
+## What the tool says about a manifest
+
+- `Warning: The view 'Open' of the entity 'Order' has the column 'Citty', …`: a view or a form names an attribute the entity
+  does not have. The complete manifest is still made.
+- `The entity 'Order' has no pluralName, …`: a warning when the complete manifest is made. `sql` stops, because the name of the
+  table comes from it.
+- `sql` leaves out `init-systemadmin.sql` when the manifest has no entity `Identity`, and says so. With
+  `--generate-permissions true` it stops instead.
+
+`install <package> --version <version>` installs that version, also a preview. Without it the newest version that is not a preview
+is installed.
+
+Options have dashes, such as `--generate-permissions` and `--short-name`. The older names, `GeneratePermissions` and `ShortName`,
+still work.
+
 ## Databases other than SQL Server
 
 `sql` and `sql apply` work with SQL Server unless `--data-source` says `PostgreSql` or `Sqlite`.
