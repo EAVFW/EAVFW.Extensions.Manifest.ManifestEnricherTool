@@ -28,7 +28,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool
 
         public static string DescribeMissingPluralName(string entity) =>
             $"The entity '{entity}' has no pluralName, so its table gets no name. " +
-            $"Write \"pluralName\" on '{entity}' in the manifest, with the name for more than one.";
+            $"Write \"pluralName\", the name for more than one, on the entity in the manifest, or beside the name in the type \"choices\" it is made from.";
 
         /// <param name="column">An attribute, or the way to one through lookups: <c>Customer/City</c>.</param>
         private static string FindMissing(JToken manifest, string entity, string column)
