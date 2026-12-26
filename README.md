@@ -47,6 +47,77 @@ The tool can be uninstalled globally by:
 $ dotnet tool uninstall --global EAVFW.Extensions.Manifest.ManifestEnricherTool
 ```
 
+## Look for mistakes in a manifest
+
+```sh
+eavfw-manifest lint src/MyApp.Models
+```
+
+`lint` reads the manifest you write, its parts, and the versions in `manifests/`. It needs no database and changes nothing. It tells
+all mistakes at once, each with its place and what to write instead:
+
+```
+src/MyApp.Models/manifest.json:12:18 error unknown-attribute-type entities/Order/attributes/Phone: there is no type 'phone', so the tables cannot be made.
+  Fix: Write "type": { "type": "string", "format": "phone" }. ...
+```
+
+- It returns 1 when there is an error. With `--strict` it does so for warnings too.
+- `--explain <code>` tells more about a rule and shows an example. `--explain all` lists the rules.
+- `--format json` is for other programs. `--format github` puts notes at the lines of a pull request.
+- `--since origin/main` compares the files in `manifests/` with that commit, to see whether a kept version was changed. Without it
+  they are compared with `HEAD`.
+
+The linter does not replace making the complete manifest: a lookup to an entity that does not exist is told there. Run both.
+
+### Turn a rule off
+
+Write it in `eavfw-lint.json` beside the manifest, with a reason. Without a reason the rule stays on.
+
+```json
+{
+  "off": [
+    { "rule": "type-without-ui", "where": "entities/Meter/*", "reason": "Only a machine writes these." }
+  ],
+  "extraKeys": ["graphId"],
+  "names": {
+    "controls": ["ColorControl"],
+    "commands": ["print"],
+    "functions": ["isWeekend"]
+  }
+}
+```
+
+- `where` is the path that stands in the message, with `*` for anything. Leave it out to turn the rule off everywhere.
+- `extraKeys` are keys that an extension or your own code reads. Keys that begin with `x-` need no line here.
+- `names` are the names your code gives to `controls`, `cells`, `panels`, `views`, `checks`, `scripts`, `icons`, `commands` and
+  `functions`. The linter cannot see the code, so it checks only the kinds that are listed here.
+
+### In GitHub Actions
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- run: dotnet tool restore
+- run: dotnet tool run eavfw-manifest lint src/MyApp.Models --format github --since origin/${{ github.base_ref || 'main' }}
+```
+
+### When the complete manifest is made
+
+The generation tells the errors of `lint` as warnings, so that an app that was fine yesterday does not stop today. Only a file that
+cannot be read as JSON stops it.
+
+### Help in the editor
+
+`eavfw-manifest lint --write-schema src/MyApp.Models/manifest.schema.json` writes a JSON schema with all keys and what they mean. Point
+at it with `"$schema": "./manifest.schema.json"` at the top of the manifest. Keep that name: another file that begins with `manifest.`
+is taken as a part of the manifest.
+
+### Add a rule
+
+A rule is one class in `Lint/Rules` that is built on `LintRule`. There is no list to add it to. Its example has a manifest that breaks
+the rule and one that does not. `--explain` shows them, and the tests run them.
+
 ## What the tool says about a manifest
 
 - `Warning: The view 'Open' of the entity 'Order' has the column 'Citty', …`: a view or a form names an attribute the entity

@@ -36,6 +36,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool
             serviceCollection.AddSingleton<Command, InstallCommand>();
             serviceCollection.AddSingleton<Command, SQLCommand>();
             serviceCollection.AddSingleton<Command, ManifestCommand>();
+            serviceCollection.AddSingleton<Command, LintCommand>();
             serviceCollection.AddSingleton<Command, CertCommand>();
             serviceCollection.AddSingleton<Command, GzipCommand>();
             serviceCollection.AddSingleton<Command, DocumentationSourceCommand>();
