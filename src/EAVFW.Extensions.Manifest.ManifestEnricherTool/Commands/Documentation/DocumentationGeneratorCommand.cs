@@ -15,7 +15,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
     public class DocumentationGeneratorCommand : Command
     {
         [Alias("-gm")]
-        [Description("Path to the generate manifest")]
+        [Description("Path to the generated manifest")]
         public FileInfo GeneratedManifestPath { get; set; }
 
         [Alias("-p")]
@@ -77,14 +77,17 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
         {
             missing = new List<string>();
 
-            if (!GeneratedManifestPath.Exists)
-                missing.Add(GeneratedManifestPath.Name);
+            if (GeneratedManifestPath?.Exists != true)
+                missing.Add(GeneratedManifestPath?.Name ?? "-gm");
 
-            if (!PluginSourcePath.Exists)
-                missing.Add(PluginSourcePath.Name);
+            if (PluginSourcePath?.Exists != true)
+                missing.Add(PluginSourcePath?.Name ?? "-p");
 
-            if (!WizardSourcePath.Exists)
-                missing.Add(WizardSourcePath.Name);
+            if (WizardSourcePath?.Exists != true)
+                missing.Add(WizardSourcePath?.Name ?? "-w");
+
+            if (Output == null)
+                missing.Add("-o");
 
             return missing.Count > 0;
         }

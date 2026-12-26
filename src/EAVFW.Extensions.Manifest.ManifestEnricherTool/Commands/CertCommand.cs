@@ -12,11 +12,11 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 {
     public class CertCommand : Command
     {
-        public Option<string> Subject = new Option<string>("Subject", "");
+        public Option<string> Subject = new Option<string>("--subject", "The subject of the certificates, such as CN=acme");
 
-        public CertCommand() : base("certs", "generalte certs files")
+        public CertCommand() : base("certs", "generate certificate files")
         {
-            Subject.AddAlias("--subject");
+            Subject.AddAlias("Subject");
             Add(Subject);
 
             Handler = CommandHandler.Create<ParseResult, IConsole>(Run);

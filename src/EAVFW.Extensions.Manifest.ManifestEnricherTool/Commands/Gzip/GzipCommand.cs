@@ -12,7 +12,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Gzip
     {
         [Alias("-u")]
         [Alias("--unzip")]
-        [Description("Unzip hex formatted binary stirng ot string")]
+        [Description("Unzip hex formatted binary string to string")]
         public bool UnzipOption { get; set; }
 
         [Alias("--zip")]
@@ -34,7 +34,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Gzip
         [Description("Content to operate on")]
         public string Input { get; set; }
 
-        public GzipCommand() : base("binary", "Work with binary gunzipped data used in EAVFW")
+        public GzipCommand() : base("binary", "Work with binary gzipped data used in EAVFW")
         {
             Handler = COmmandExtensions.Create(this, Array.Empty<Command>(), Run);
         }

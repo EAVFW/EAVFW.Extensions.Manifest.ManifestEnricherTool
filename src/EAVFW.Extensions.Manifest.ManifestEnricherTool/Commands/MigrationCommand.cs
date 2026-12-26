@@ -20,7 +20,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
 {
     public class MigrationCommand : Command
     {
-        public MigrationCommand() : base("migration", "installs a manifest extesion")
+        public MigrationCommand() : base("migration", "installs a manifest extension")
         {
             Handler = CommandHandler.Create<ParseResult, IConsole>(Run);
         }
