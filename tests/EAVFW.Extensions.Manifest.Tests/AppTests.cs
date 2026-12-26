@@ -85,13 +85,38 @@ namespace EAVFW.Extensions.Manifest.Tests
                 _console.Error.ToString()!.Trim());
         }
 
-        private async Task<(int Code, string Folder)> Generate(string manifest)
+        [TestMethod]
+        public async Task ABrokenKeptVersionDoesNotStopTheGeneration()
+        {
+            var (code, _) = await Generate(Fine, """{ "version": "0.9.0", """);
+
+            Assert.AreEqual(0, code, _console.Error.ToString());
+            StringAssert.Contains(_console.Out.ToString(), "warning broken-json: ");
+        }
+
+        [TestMethod]
+        public async Task TextAfterTheManifestDoesNotStopTheGeneration()
+        {
+            var (code, _) = await Generate(Fine + " }");
+
+            Assert.AreEqual(0, code, _console.Error.ToString());
+            StringAssert.Contains(_console.Out.ToString(), "warning broken-json: ");
+        }
+
+        private const string Fine = """
+            { "version": "1.0.0", "entities": { "Widget": { "pluralName": "Widgets", "attributes": {
+                "Name": { "type": "string", "isPrimaryField": true } } } } }
+            """;
+
+        private async Task<(int Code, string Folder)> Generate(string manifest, string kept = null)
         {
             var folder = Directory.CreateTempSubdirectory("eavfw-");
             try
             {
                 var file = Path.Combine(folder.FullName, "manifest.json");
                 File.WriteAllText(file, manifest);
+                if (kept != null)
+                    File.WriteAllText(Path.Combine(folder.CreateSubdirectory("manifests").FullName, "manifest.0.9.0.g.json"), kept);
 
                 return (await CreateApp().InvokeAsync(["--path", file, "--customizationprefix", "Acme"], _console), folder.FullName);
             }

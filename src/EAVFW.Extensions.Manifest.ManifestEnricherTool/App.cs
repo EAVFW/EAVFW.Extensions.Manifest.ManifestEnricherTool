@@ -15,6 +15,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 public class App : System.CommandLine.RootCommand
@@ -51,17 +52,25 @@ public class App : System.CommandLine.RootCommand
         console.WriteLine(Description);
 
         var mistakes = FindMistakes(path);
-        var broken = mistakes.Where(finding => finding.Code == BrokenJson.RuleCode).ToArray();
-        foreach (var finding in broken)
-            console.Error.WriteLine(LintReport.WriteForBuild(finding, LintSeverity.Error));
-        if (broken.Length > 0)
+        JToken t;
+        try
+        {
+            t = await _manifestMerger.MergeManifests(path);
+        }
+        catch (JsonReaderException exception)
+        {
+            var broken = mistakes.Where(finding => finding.Code == BrokenJson.RuleCode).ToArray();
+            foreach (var finding in broken)
+                console.Error.WriteLine(LintReport.WriteForBuild(finding, LintSeverity.Error));
+            if (broken.Length == 0)
+                console.Error.WriteLine($"{path.Name}: error: {exception.Message}");
             return 1;
+        }
 
         // An app that was built yesterday must not stop today, so what the linter calls an error is a warning here.
         foreach (var finding in mistakes)
             console.WriteLine(LintReport.WriteForBuild(finding, LintSeverity.Warning));
 
-        var t = await _manifestMerger.MergeManifests(path);
         JsonDocument json;
         try
         {
