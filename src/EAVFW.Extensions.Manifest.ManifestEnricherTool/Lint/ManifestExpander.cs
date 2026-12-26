@@ -13,8 +13,8 @@ public sealed partial class ManifestExpander(ManifestNode variables)
 {
     private const string Merge = "[merge()]";
 
-    /// <summary>A variable in a variable goes no deeper than this. A manifest that needs more goes in a circle.</summary>
-    private const int MaxDepth = 32;
+    /// <summary>What is being put in place now. A variable that uses itself is found here.</summary>
+    private readonly HashSet<ManifestNode> _open = new(ReferenceEqualityComparer.Instance);
 
     [GeneratedRegex(@"^\[variables\('(?<name>[^']*)'\)(?<path>(\.\w+|\['[^']+'\])*)\]$")]
     private static partial Regex Variable();
@@ -22,27 +22,25 @@ public sealed partial class ManifestExpander(ManifestNode variables)
     [GeneratedRegex(@"\w+|(?<=')[^']+(?=')")]
     private static partial Regex Step();
 
-    public ManifestNode Expand(ManifestNode node) => Expand(node, 0);
-
     /// <summary>The variable with this name, which may be a path with dots.</summary>
     public ManifestNode Find(string name) => FindIn(variables, name.Split('.'));
 
     private static ManifestNode FindIn(ManifestNode node, IEnumerable<string> path) =>
         path.Aggregate(node, (found, step) => found?[step]);
 
-    private ManifestNode Expand(ManifestNode node, int depth) => node.Kind switch
+    public ManifestNode Expand(ManifestNode node) => node.Kind switch
     {
-        ManifestNodeKind.Object => ExpandObject(node, depth),
+        ManifestNodeKind.Object => ExpandObject(node),
         ManifestNodeKind.List => new ManifestNode
         {
             Kind = ManifestNodeKind.List,
             Position = node.Position,
-            Items = [.. node.Items.Select(item => Expand(item, depth))],
+            Items = [.. node.Items.Select(item => Expand(item))],
         },
-        _ => node.Value is string text && text.StartsWith('[') && text.EndsWith(']') ? ExpandText(node, text, depth) : node,
+        _ => node.Value is string text && text.StartsWith('[') && text.EndsWith(']') ? ExpandText(node, text) : node,
     };
 
-    private ManifestNode ExpandText(ManifestNode node, string text, int depth)
+    private ManifestNode ExpandText(ManifestNode node, string text)
     {
         if (text.StartsWith("[["))
             return new ManifestNode { Value = text[1..^1], Position = node.Position };
@@ -52,12 +50,15 @@ public sealed partial class ManifestExpander(ManifestNode variables)
         if (found != null)
             found = FindIn(found, Step().Matches(variable.Groups["path"].Value).Select(step => step.Value));
 
-        return found != null && depth < MaxDepth
-            ? Expand(found, depth + 1)
-            : new ManifestNode { Value = text, Position = node.Position, IsComputed = true };
+        if (found == null || !_open.Add(found))
+            return new ManifestNode { Value = text, Position = node.Position, IsComputed = true };
+
+        var expanded = Expand(found);
+        _open.Remove(found);
+        return expanded;
     }
 
-    private ManifestNode ExpandObject(ManifestNode node, int depth)
+    private ManifestNode ExpandObject(ManifestNode node)
     {
         var expanded = new ManifestNode { Kind = ManifestNodeKind.Object, Position = node.Position, IsOpen = node.IsOpen };
 
@@ -67,7 +68,7 @@ public sealed partial class ManifestExpander(ManifestNode variables)
             {
                 // A name in brackets is worked out later.
                 expanded.IsOpen |= member.Name.StartsWith('[') && !member.Name.StartsWith("[[");
-                expanded.Members.Add(member with { Value = Expand(member.Value, depth) });
+                expanded.Members.Add(member with { Value = Expand(member.Value) });
             }
         }
 
@@ -75,7 +76,7 @@ public sealed partial class ManifestExpander(ManifestNode variables)
         if (index < 0)
             return expanded;
 
-        var shared = Expand(node.Members[index].Value, depth);
+        var shared = Expand(node.Members[index].Value);
         if (!shared.IsObject)
             expanded.IsOpen = true;
         else

@@ -59,7 +59,16 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
                 return Fail(console, $"git does not know '{since}' here. In a pull request, fetch the branch first: actions/checkout needs fetch-depth: 0.");
 
             var format = parseResult.GetValueForOption(_format);
-            var result = Linter.Run(Path.GetDirectoryName(manifest), Path.GetFileName(manifest), since ?? "HEAD");
+            LintResult result;
+            try
+            {
+                result = Linter.Run(Path.GetDirectoryName(manifest), Path.GetFileName(manifest), since ?? "HEAD");
+            }
+            catch (Exception exception)
+            {
+                return Fail(console, $"the manifest could not be checked: {exception.Message} This is a mistake in the linter. Please report it.");
+            }
+
             console.Write(LintReport.Write(result, format, GetFolder(format, manifest)));
 
             return result.Errors > 0 || parseResult.GetValueForOption(_strict) && result.Warnings > 0 ? 1 : 0;

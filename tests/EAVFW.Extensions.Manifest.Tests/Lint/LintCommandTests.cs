@@ -125,6 +125,43 @@ public class LintCommandTests
         StringAssert.Contains(text, "manifest.sales.json:1:");
     }
 
+    /// <summary>Whatever stands in the manifest, one gets findings and no trace.</summary>
+    [TestMethod]
+    [DataRow("""{ "variables": { "a": "[variables('a')]" }, "entities": "[variables('a')]" }""")]
+    [DataRow("""{ "variables": { "a": { "x": "[variables('b')]" }, "b": { "y": "[variables('a')]" } }, "entities": { "Order": { "[merge()]": "[variables('a')]" } } }""")]
+    [DataRow("""{ "variables": { "a": { "[merge()]": "[variables('b')]" }, "b": { "[merge()]": "[variables('a')]" } }, "entities": { "Order": { "attributes": { "[merge()]": "[variables('a')]" } } } }""")]
+    [DataRow("""{ "variables": [], "entities": [] }""")]
+    [DataRow("""{ "variables": 1, "apps": [], "entities": null }""")]
+    [DataRow("""{ "version": 1, "entities": { "Order": "x", "Item": null, "Line": [] } }""")]
+    [DataRow("""{ "entities": { "Order": { "TPT": 1, "pluralName": 1, "attributes": "x", "keys": 1, "views": [], "forms": "x", "sitemap": 1, "wizards": [] } } }""")]
+    [DataRow("""{ "entities": { "Order": { "TPT": "Order", "pluralName": "", "keys": { "A": 1, "B": [1, {}] }, "attributes": { "": {}, "A": 5, "B": { "type": 5 }, "C": { "type": [] }, "D": { "type": { "type": {} } } } } } }""")]
+    [DataRow("""{ "entities": { "Order": { "TPT": "Item", "attributes": {} }, "Item": { "TPT": "Order", "attributes": {} } } }""")]
+    [DataRow("""{ "entities": { "Order": { "attributes": { "A": { "type": { "type": "choice", "name": 1, "options": [] } }, "B": { "type": { "type": "choice", "name": "X", "options": { "A": null, "B": {}, "C": "x" } } }, "C": { "type": { "type": "lookup", "referenceType": 1, "cascade": 1, "forms": { "Main": { "type": "Main" } } } } } } } }""")]
+    [DataRow("""{ "entities": { "Order": { "attributes": { "A": {} }, "forms": { "F": 1, "G": { "type": 1, "layout": 1, "columns": [], "ribbon": { "a": 1, "b": {} }, "scripts": 1 } }, "views": { "V": { "filter": 1, "columns": { "A": 1, "B": { "roles": [], "sorted": 1 } }, "ribbon": 1 } } } } }""")]
+    public async Task OddManifestsGiveNoTrace(string manifest)
+    {
+        using var project = new LintProject(manifest)
+            .Write("src/Crm.Models/manifests/manifest.0.8.0.g.json", manifest)
+            .Write("src/Crm.Models/manifests/manifest.0.9.0.g.json", """{ "version": "0.9.0" }""");
+
+        var (_, text, error) = await project.Run();
+
+        Assert.AreEqual("", error);
+        Assert.IsFalse(text.Contains(Linter.RuleBroke), text.Replace('{', '('));
+    }
+
+    [TestMethod]
+    public void APlaceInTheNavigationWithoutAnAppIsStillOnePlace()
+    {
+        using var project = new LintProject("""
+            { "apps": { "CRM": {} }, "entities": { "Order": { "pluralName": "Orders",
+              "sitemap": { "area": "Sales", "locale": { "1030": { "title": "Salg" } } },
+              "attributes": { "Number": { "type": "string", "isPrimaryField": true } } } } }
+            """);
+
+        Assert.AreEqual("entities/Order/sitemap", project.Lint().Findings.Single().Path);
+    }
+
     [TestMethod]
     public void AMistakeInAPartIsToldInThatFile()
     {

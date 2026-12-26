@@ -83,26 +83,26 @@ public sealed class LintEntity
 
     /// <summary>Some attributes are worked out later, so nobody can say what is missing.</summary>
     public bool HasUnknownAttributes =>
-        Node.IsOpen || Node["attributes"] is { IsOpen: true } or { IsComputed: true } || Base is { HasUnknownAttributes: true };
+        WithBases.Any(entity => entity.Node.IsOpen || entity.Node["attributes"] is { IsOpen: true } or { IsComputed: true });
 
     public ManifestMember BaseMember => Node.Members.FirstOrDefault(member => member.Name is "TPT" or "TPC");
 
     public LintEntity Base => BaseMember?.Value.Text is { } name && name != Key ? _manifest.FindEntity(name) : null;
 
-    /// <summary>Its own attributes and those of the entities it is built on, its own first.</summary>
-    public IEnumerable<LintAttribute> AllAttributes
+    /// <summary>This entity and those it is built on. Entities that are built on each other are given once.</summary>
+    private IEnumerable<LintEntity> WithBases
     {
         get
         {
-            var names = new HashSet<string>();
             var seen = new HashSet<LintEntity>();
             for (var entity = this; entity != null && seen.Add(entity); entity = entity.Base)
-            {
-                foreach (var attribute in entity.Attributes.Where(attribute => names.Add(attribute.Key)))
-                    yield return attribute;
-            }
+                yield return entity;
         }
     }
+
+    /// <summary>Its own attributes and those of the entities it is built on, its own first.</summary>
+    public IEnumerable<LintAttribute> AllAttributes =>
+        WithBases.SelectMany(entity => entity.Attributes).DistinctBy(attribute => attribute.Key);
 
     public LintAttribute FindAttribute(string key) => AllAttributes.FirstOrDefault(attribute => attribute.Key == key);
 

@@ -61,7 +61,8 @@ public sealed class ManifestShape(string name, string description)
 
     /// <summary>What this object looks like.</summary>
     public ManifestShape For(ManifestNode node) =>
-        Single != null && (node.Has("app") || node.Members.All(member => !member.Value.IsObject)) ? Single : this;
+        Single != null && (node.Members.All(member => !member.Value.IsObject) ||
+            node.Members.Any(member => !member.Value.IsObject && Single.Keys.ContainsKey(member.Name))) ? Single : this;
 }
 
 /// <summary>
