@@ -90,7 +90,15 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
                 return 1;
             }
 
-            ManifestText.SetVersion(Path.Combine(projectPath, "manifest.json"), semversion.WithPatch(semversion.Patch + 1).ToString());
+            try
+            {
+                ManifestText.SetVersion(Path.Combine(projectPath, "manifest.json"), semversion.WithPatch(semversion.Patch + 1).ToString());
+            }
+            catch (InvalidDataException exception)
+            {
+                logger.LogWarning("{File}: {Reason}", Path.Combine(projectPath, "manifest.json"), exception.Message);
+                return 1;
+            }
 
             Directory.CreateDirectory(Path.GetDirectoryName(kept));
             File.Copy(file, kept);

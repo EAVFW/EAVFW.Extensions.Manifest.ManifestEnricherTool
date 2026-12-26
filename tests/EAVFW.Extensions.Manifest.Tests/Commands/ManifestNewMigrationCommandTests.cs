@@ -23,10 +23,8 @@ namespace EAVFW.Extensions.Manifest.Tests.Commands
             File.WriteAllText(Path.Combine(_folder, "manifest.json"), Written);
             File.WriteAllText(Path.Combine(_folder, "obj", "manifest.g.json"), """{ "version": "1.0.0" }""");
 
-            using var repository = new Repository(Repository.Init(_folder));
-            LibGit2Sharp.Commands.Stage(repository, "manifest.json");
-            var author = new Signature("Ann", "ann@example.test", DateTimeOffset.UnixEpoch);
-            repository.Commit("Start", author, author);
+            Repository.Init(_folder);
+            Commit();
         }
 
         [TestCleanup]
@@ -57,6 +55,25 @@ namespace EAVFW.Extensions.Manifest.Tests.Commands
             Assert.AreEqual(1, await RunAsync());
 
             Assert.AreEqual(Written, File.ReadAllText(Path.Combine(_folder, "manifest.json")));
+        }
+
+        [TestMethod]
+        public async Task AManifestWithoutAVersionIsRefused()
+        {
+            File.WriteAllText(Path.Combine(_folder, "manifest.json"), """{ "entities": {} }""");
+            Commit();
+
+            Assert.AreEqual(1, await RunAsync());
+
+            Assert.IsFalse(Directory.Exists(Path.Combine(_folder, "manifests")));
+        }
+
+        private void Commit()
+        {
+            using var repository = new Repository(_folder);
+            LibGit2Sharp.Commands.Stage(repository, "manifest.json");
+            var author = new Signature("Ann", "ann@example.test", DateTimeOffset.UnixEpoch);
+            repository.Commit("Change", author, author);
         }
 
         private Task<int> RunAsync() =>
