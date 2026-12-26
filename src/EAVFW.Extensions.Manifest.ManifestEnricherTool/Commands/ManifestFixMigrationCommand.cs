@@ -19,9 +19,9 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
         public Option<string> ProjectPath = new Option<string>("--project-path", "The project path to EAV Model Project");
         public Option<string> VersionToFix = new Option<string>("--migration-version", "The version to fix");
         public Option<string> ConnectionString = new Option<string>("--connection-string", "The db connectionstring");
-        public Option<string> DatabaseName = new Option<string>("--database", "");
-        public Option<string> SchemaName = new Option<string>("--schema", "");
-        public Option<string> Prefix = new Option<string>("--prefix", "");
+        public Option<string> DatabaseName = new Option<string>("--database", "The name of the database");
+        public Option<string> SchemaName = new Option<string>("--schema", "The schema of the app");
+        public Option<string> Prefix = new Option<string>("--prefix", "The start of the names in the history");
 
         private readonly ILogger<ManifestFixMigrationCommand> logger;
 
@@ -84,9 +84,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
                 var manifest = JToken.Parse(File.ReadAllText(file));
                 var manifestVersion = Semver.SemVersion.Parse(manifest.SelectToken("$.version")?.ToString(), Semver.SemVersionStyles.Strict);
                 var manifestNewVersion = manifestVersion.WithPatch(manifestVersion.Patch + 1);
-                manifest.SelectToken("$.version").Replace(manifestVersion.WithPatch(manifestVersion.Patch + 1).ToString());
-            
-                File.WriteAllText(file, manifest.ToString());
+                ManifestText.SetVersion(file, manifestNewVersion.ToString());
             
 
            
@@ -109,13 +107,13 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
                 cmd1.CommandText = $"UPDATE [{SchemaName.GetValue(parseResult)}].[__MigrationsHistory] SET MigrationId = '{migrationName(manifestNewVersion)}' WHERE MigrationId = '{migrationName(manifestVersion)}'";
 
                 var changed1 = await cmd1.ExecuteNonQueryAsync();
-                console.WriteLine("Row CHanged: " + changed1);
+                console.WriteLine("Rows changed: " + changed1);
 
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = $"UPDATE [{SchemaName.GetValue(parseResult)}].[__MigrationsHistory] SET MigrationId = '{migrationName(newVersion)}' WHERE MigrationId = '{migrationName(versionToFix)}'";
 
                var changed= await cmd.ExecuteNonQueryAsync();
-                console.WriteLine("Row CHanged: "+ changed);
+                console.WriteLine("Rows changed: " + changed);
 
 
             }
