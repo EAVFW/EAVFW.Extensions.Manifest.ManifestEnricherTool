@@ -6,6 +6,7 @@ using EAVFW.Extensions.Manifest.SDK;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.CommandLine;
+using System.CommandLine.IO;
 using System.CommandLine.NamingConventionBinder;
 using System.CommandLine.Parsing;
 using System.IO;
@@ -41,7 +42,7 @@ public class App : System.CommandLine.RootCommand
         Handler = CommandHandler.Create<ParseResult, IConsole>(Run);
     }
 
-    public async Task Run(ParseResult parseResult, IConsole console)
+    public async Task<int> Run(ParseResult parseResult, IConsole console)
     {
         var path = parseResult.GetValueForOption(Path);
         var customizationprefix = parseResult.GetValueForOption(Prefix);
@@ -49,12 +50,24 @@ public class App : System.CommandLine.RootCommand
         console.WriteLine(Description);
 
         var t = await _manifestMerger.MergeManifests(path);
-        JsonDocument json = await manifestEnricher.LoadJsonDocumentAsync(t, customizationprefix, logger);
+        JsonDocument json;
+        try
+        {
+            json = await manifestEnricher.LoadJsonDocumentAsync(t, customizationprefix, logger);
+        }
+        catch (ManifestException exception)
+        {
+            // The words "error:" make a build show it as an error.
+            console.Error.WriteLine($"{path.Name}: error: {exception.Message}");
+            return 1;
+        }
 
         // The words "Warning:" make a build show it as a warning.
         var manifest = JToken.Parse(json.RootElement.GetRawText());
         foreach (var warning in ManifestChecks.FindUnknownColumns(manifest)
             .Concat(ManifestChecks.FindEntitiesWithoutTableName(manifest).Select(ManifestChecks.DescribeMissingPluralName)))
             console.WriteLine($"Warning: {warning}");
+
+        return 0;
     }
 }
