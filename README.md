@@ -61,13 +61,19 @@ src/MyApp.Models/manifest.json:12:18 error unknown-attribute-type entities/Order
   Fix: Write "type": { "type": "string", "format": "phone" }. ...
 ```
 
+- An error means that the manifest, the tables or the C# code cannot be made, or that the app fails or loses values. A warning means
+  that the app runs, but something in it does not do what is written.
 - It returns 1 when there is an error. With `--strict` it does so for warnings too.
+- A manifest in several files is read as one, also when you give it the folder or one of the parts.
+- For an extension, give it the folder with `manifest.extensions.json`. What the app must have, such as a base entity or a variable,
+  is then not asked for.
 - `--explain <code>` tells more about a rule and shows an example. `--explain all` lists the rules.
 - `--format json` is for other programs. `--format github` puts notes at the lines of a pull request.
 - `--since origin/main` compares the files in `manifests/` with that commit, to see whether a kept version was changed. Without it
   they are compared with `HEAD`.
 
-The linter does not replace making the complete manifest: a lookup to an entity that does not exist is told there. Run both.
+Make the complete manifest as well, as the app runs on that one. After a change to a manifest: make it, run `lint --strict`, and follow
+each `Fix:` until it says `Nothing is wrong.`
 
 ### Turn a rule off
 
@@ -105,7 +111,7 @@ Write it in `eavfw-lint.json` beside the manifest, with a reason. Without a reas
 ### When the complete manifest is made
 
 The generation tells the errors of `lint` as warnings, so that an app that was fine yesterday does not stop today. Only a file that
-cannot be read as JSON stops it.
+cannot be read as JSON stops it, and what the manifest cannot be made without. Of the warnings it tells only how many there are.
 
 ### Help in the editor
 

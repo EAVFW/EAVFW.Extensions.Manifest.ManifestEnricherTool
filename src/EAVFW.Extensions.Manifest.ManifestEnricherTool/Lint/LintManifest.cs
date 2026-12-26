@@ -11,9 +11,11 @@ public sealed class LintManifest
     private readonly ManifestExpander _expander;
 
     /// <param name="written">All files in one, before the variables are put in place.</param>
-    public LintManifest(ManifestNode written)
+    /// <param name="isPart">The manifest of an extension, which is put into the manifest of an app.</param>
+    public LintManifest(ManifestNode written, bool isPart = false)
     {
         Written = written;
+        IsPart = isPart;
         _expander = new ManifestExpander(written["variables"]);
 
         Root = new ManifestNode
@@ -34,6 +36,9 @@ public sealed class LintManifest
     public ManifestNode Root { get; }
 
     public IReadOnlyList<LintEntity> Entities { get; }
+
+    /// <summary>The rest stands in the manifest of an app, so a name that is not here may still be right.</summary>
+    public bool IsPart { get; }
 
     public string Version => Root["version"]?.Written;
 
@@ -83,7 +88,8 @@ public sealed class LintEntity
 
     /// <summary>Some attributes are worked out later, so nobody can say what is missing.</summary>
     public bool HasUnknownAttributes =>
-        WithBases.Any(entity => entity.Node.IsOpen || entity.Node["attributes"] is { IsOpen: true } or { IsComputed: true });
+        WithBases.Any(entity => entity.Node.IsOpen || entity.Node["attributes"] is { IsOpen: true } or { IsComputed: true } ||
+            entity.BaseMember != null && entity.Base == null);
 
     public ManifestMember BaseMember => Node.Members.FirstOrDefault(member => member.Name is "TPT" or "TPC");
 
@@ -103,6 +109,11 @@ public sealed class LintEntity
     /// <summary>Its own attributes and those of the entities it is built on, its own first.</summary>
     public IEnumerable<LintAttribute> AllAttributes =>
         WithBases.SelectMany(entity => entity.Attributes).DistinctBy(attribute => attribute.Key);
+
+    /// <summary>Also the attributes the framework adds: the id, and a lookup for each kind of an inline polylookup.</summary>
+    public bool HasAttribute(string key) =>
+        key == "Id" || AllAttributes.Any(attribute => attribute.Key == key || attribute.TypeName == "polylookup" &&
+            attribute.Type?["inline"] is { IsTrue: true } && attribute.Targets.Any(target => target.Text == key));
 
     public LintAttribute FindAttribute(string key) => AllAttributes.FirstOrDefault(attribute => attribute.Key == key);
 
@@ -177,4 +188,17 @@ public sealed class LintAttribute(LintEntity entity, ManifestMember member)
 
     /// <summary>The key of the entity a lookup points at.</summary>
     public string Target => TypeName == "lookup" ? Type?["referenceType"]?.Text : null;
+
+    /// <summary>What a lookup says it can point at, as it is written.</summary>
+    public IReadOnlyList<ManifestNode> Targets => TypeName switch
+    {
+        "lookup" when Type?["referenceType"] is { } target => [target],
+        "polylookup" => Type?["referenceTypes"]?.Items ?? [],
+        _ => [],
+    };
+
+    /// <summary>How a setting that stands beside the type gets into it, without losing what is there.</summary>
+    public string DescribeMove(string key, string setting) => Type != null
+        ? $"Remove '{key}' and write {setting} inside 'type', beside what is there."
+        : $"Remove '{key}' and write \"type\": {{ \"type\": \"{TypeNameNode?.Text ?? "string"}\", {setting} }}.";
 }

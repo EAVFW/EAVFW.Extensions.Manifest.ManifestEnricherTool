@@ -48,7 +48,8 @@ public static class Linter
         foreach (var part in parts.Skip(1))
             ManifestExpander.AddPart(written, part.Root);
 
-        var context = new LintContext(folder, new LintManifest(written), Sort(kept.Select(version => new KeptManifest(version.file, new LintManifest(version.read.Root)))), settings)
+        // The manifest of an app is called manifest.json. Those with another name are put into one.
+        var context = new LintContext(folder, new LintManifest(written, isPart: manifestFile != "manifest.json"), Sort(kept.Select(version => new KeptManifest(version.file, new LintManifest(version.read.Root)))), settings)
         {
             ReadFindings = [.. settings.Findings, .. found],
             Since = since,

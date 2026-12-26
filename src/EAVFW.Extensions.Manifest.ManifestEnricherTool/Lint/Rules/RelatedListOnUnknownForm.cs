@@ -7,6 +7,8 @@ public sealed class RelatedListOnUnknownForm : LintRule
 {
     public override string Code => "related-list-on-unknown-form";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "A list of related records that has no place";
 
     public override string Explanation =>
@@ -68,16 +70,17 @@ public sealed class RelatedListOnUnknownForm : LintRule
         if (forms.Length == 0 || entities.Any(entity => entity.Node["forms"] is { IsOpen: true } or { IsComputed: true }))
             return null;
 
-        var named = forms.Where(form => form.Name == list.Name || form.Value["name"]?.Text is { } name && name == list.Node["name"]?.Text || form.Value["name"]?.Text == list.Name).ToArray();
+        // The key counts, and so does 'name' when it is the key of the form. What the form is called itself does not.
+        var named = forms.Where(form => form.Name == list.Name || form.Name == list.Node["name"]?.Text).ToArray();
         if (named.Length == 0)
             return Report(list.Node, list.Path, $"'{target.Key}' has no form '{list.Name}', so the list of '{list.Entity.PluralName}' is not shown.",
-                $"The forms are: {string.Join(", ", forms.Select(form => form.Name).Distinct())}.");
+                $"Write the key of a form instead of '{list.Name}'. The forms are: {string.Join(", ", forms.Select(form => form.Name).Distinct())}.");
 
         var layouts = named.Select(form => FormLayout.Read(form.Value)).ToArray();
         return layouts.Any(layout => layout.IsUnknown || layout.Has(list.Node))
             ? null
             : Report(list.Node, list.Path,
-                $"the form '{list.Name}' of '{target.Key}' has no place {FormLayout.Describe(list.Node)}, so the list of '{list.Entity.PluralName}' is not shown.",
-                $"The places are: {layouts[0]}.");
+                $"the form '{named[0].Name}' of '{target.Key}' has no place {FormLayout.Describe(list.Node)}, so the list of '{list.Entity.PluralName}' is not shown.",
+                $"Use one of the places, or add yours to the layout of that form. The places are: {layouts[0]}.");
     }
 }

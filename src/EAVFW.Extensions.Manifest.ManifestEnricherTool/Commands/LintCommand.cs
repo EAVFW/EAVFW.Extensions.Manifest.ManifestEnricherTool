@@ -104,10 +104,19 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands
         private static string FindManifest(string path)
         {
             if (File.Exists(path))
-                return Path.GetFullPath(path);
+            {
+                // A part says nothing on its own, so the whole manifest is read.
+                var whole = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)), "manifest.json");
+                return ManifestMerger.GetManifestFiles(Path.GetDirectoryName(whole)).Any(part => Path.GetFileName(part) == Path.GetFileName(path)) && File.Exists(whole)
+                    ? whole
+                    : Path.GetFullPath(path);
+            }
 
-            if (File.Exists(Path.Combine(path, "manifest.json")))
-                return Path.GetFullPath(Path.Combine(path, "manifest.json"));
+            foreach (var name in new[] { "manifest.json", "manifest.extensions.json" })
+            {
+                if (File.Exists(Path.Combine(path, name)))
+                    return Path.GetFullPath(Path.Combine(path, name));
+            }
 
             var source = Path.Combine(path, "src");
             var found = Directory.Exists(source)

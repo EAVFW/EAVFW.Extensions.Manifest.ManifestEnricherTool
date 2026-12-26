@@ -64,11 +64,23 @@ namespace EAVFW.Extensions.Manifest.Tests
         {
             var (code, folder) = await Generate("""
                 { "version": "1.0.0", "entities": { "Widget": { "pluralName": "Widgets", "attributes": {
-                    "Name": { "type": "string", "isPrimaryField": true, "maxLength": 20 } } } } }
+                    "Name": { "type": "string", "isPrimaryField": true }, "2nd Name": { "type": "string" } } } } }
                 """);
 
             Assert.AreEqual(0, code);
-            StringAssert.Contains(_console.Out.ToString(), $"{Path.Combine(folder, "manifest.json")}(2,57): warning max-length-in-wrong-place: ");
+            StringAssert.Contains(_console.Out.ToString(), $"{Path.Combine(folder, "manifest.json")}(2,59): warning name-not-for-code: ");
+            Assert.IsFalse(_console.Out.ToString()!.Contains("more to say"));
+        }
+
+        [TestMethod]
+        public async Task TheNumberOfWarningsIsToldWhenTheManifestIsMade()
+        {
+            await Generate("""
+                { "version": "1.0.0", "entities": { "Widget": { "pluralName": "Widgets", "attributes": {
+                    "Name": { "type": "string", "isPrimaryField": true, "maxLength": 20 } } } } }
+                """);
+
+            StringAssert.Contains(_console.Out.ToString(), "The linter has 1 more to say. Run 'eavfw-manifest lint' ");
         }
 
         [TestMethod]

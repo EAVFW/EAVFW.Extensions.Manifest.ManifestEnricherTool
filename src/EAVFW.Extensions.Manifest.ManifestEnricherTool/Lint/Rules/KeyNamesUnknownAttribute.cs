@@ -32,11 +32,12 @@ public sealed class KeyNamesUnknownAttribute : LintRule
         where !entity.HasUnknownAttributes
         from key in entity.Node["keys"]?.Named ?? []
         from column in ReadColumns(key.Value)
-        where column.Text != null && column.Text != "Id" && entity.FindAttribute(column.Text) == null
+        where column.Text != null && !entity.HasAttribute(column.Text)
         let similar = entity.AllAttributes.FirstOrDefault(attribute => attribute.LogicalName == column.Text.ToLowerInvariant())?.Key
             ?? Similar.Find(entity.AllAttributes.Select(attribute => attribute.Key), column.Text)
         select Report(column, $"{entity.Path}/keys/{key.Name}", $"'{column.Text}' is not an attribute of '{entity.Key}'.",
-            "Use the key of the attribute as it is written in the manifest" + (similar == null ? "." : $": '{similar}'."));
+            "Use the key of an attribute as it is written in the manifest" +
+            (similar == null ? $", one of: {string.Join(", ", entity.AllAttributes.Select(attribute => attribute.Key).Take(20))}." : $": '{similar}'."));
 
     /// <summary>The names in a key, which is a list or an object with <c>columns</c>.</summary>
     public static IEnumerable<ManifestNode> ReadColumns(ManifestNode key) => (key.IsObject ? key["columns"]?.Items : key.Items) ?? [];

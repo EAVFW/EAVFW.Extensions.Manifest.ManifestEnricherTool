@@ -36,21 +36,45 @@ public sealed class UnknownKey : LintRule
         from member in place.Node.Named
         where !place.Shape.Keys.ContainsKey(member.Name) && !IsKnownElsewhere(context, place, member.Name)
         select Report(member.Position, $"{place.Path}/{member.Name}".TrimStart('/'),
-            $"the key '{member.Name}' is not known here, so it does nothing.", Advise(place.Shape, member.Name));
+            $"the key '{member.Name}' is not known here, so it does nothing.", Advise(place, member));
 
     private static bool IsKnownElsewhere(LintContext context, ManifestPlace place, string key) =>
         key.StartsWith('$') || key.StartsWith("//") || key.StartsWith("x-") || context.Settings.ExtraKeys.Contains(key) ||
         (place.Shape == ManifestKeys.Attribute || place.Shape == ManifestKeys.AttributeType) && ToldElsewhere.Contains(key.ToLowerInvariant());
 
-    private static string Advise(ManifestShape shape, string key)
+    /// <summary>Names from other tools, and what they are called here.</summary>
+    private static readonly Dictionary<string, string> Instead = new()
     {
+        ["fields"] = "columns",
+        ["properties"] = "attributes",
+        ["values"] = "options",
+        ["choices"] = "options",
+        ["enum"] = "options",
+        ["target"] = "referenceType",
+        ["reference"] = "referenceType",
+        ["entity"] = "referenceType",
+        ["label"] = "displayName",
+    };
+
+    private static string Advise(ManifestPlace place, ManifestMember member)
+    {
+        var shape = place.Shape;
+        var key = member.Name;
         const string Extra = $"If an extension or your own code reads it, add it to 'extraKeys' in {LintSettings.FileName}.";
         if (shape == ManifestKeys.Attribute && ManifestKeys.AttributeType.Keys.ContainsKey(key))
             return $"Move it into 'type', which is then an object: \"type\": {{ \"type\": \"...\", \"{key}\": ... }}.";
         if (shape == ManifestKeys.AttributeType && ManifestKeys.Attribute.Keys.ContainsKey(key))
             return $"Move '{key}' out of 'type', to stand beside it.";
 
-        var similar = Similar.Find(shape.Keys.Keys, key);
+        // An entity or an attribute one level too far out must be moved. To remove it would lose it.
+        if (shape == ManifestKeys.Manifest && member.Value.IsObject && (member.Value.Has("attributes") || member.Value.Has("pluralName")))
+            return "It looks like an entity. Move it into 'entities'.";
+        if (shape == ManifestKeys.Entity && member.Value.IsObject && (member.Value.Has("type") || member.Value.Has("isPrimaryField")))
+            return "It looks like an attribute. Move it into 'attributes'.";
+
+        var similar = Instead.GetValueOrDefault(key.ToLowerInvariant()) is { } known && shape.Keys.ContainsKey(known) && !place.Node.Has(known)
+            ? known
+            : Similar.Find(shape.Keys.Keys, key);
         return similar == null ? $"Remove it. {Extra}" : $"Write '{similar}'. {Extra}";
     }
 }

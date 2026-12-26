@@ -2,7 +2,9 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Lint;
 
 public enum LintSeverity
 {
+    /// <summary>The app runs, but something in it does not do what is written.</summary>
     Warning,
+    /// <summary>The manifest or the tables cannot be made, or the app fails or loses values.</summary>
     Error,
 }
 

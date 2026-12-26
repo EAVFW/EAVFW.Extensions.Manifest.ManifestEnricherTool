@@ -7,11 +7,13 @@ public sealed class RequiredInWrongPlace : LintRule
 {
     public override string Code => "required-in-wrong-place";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "'required' stands beside 'type'";
 
     public override string Explanation =>
-        "The form asks for a value when 'required' stands inside 'type'. Beside 'type' it is not read there, so people " +
-        "can save without a value.";
+        "The form and the database ask for a value when 'required' stands inside 'type'. Beside 'type' nobody reads " +
+        "'required', and only the database reads 'isRequired'.";
 
     public override LintExample Example { get; } = new(
         Wrong: """
@@ -30,6 +32,8 @@ public sealed class RequiredInWrongPlace : LintRule
         from member in attribute.Node.Members
         where member.Name is "required" or "isRequired" && !attribute.IsRequired && attribute.Node["isRowVersion"] is not { IsTrue: true }
         select Report(member.Position, attribute.Path,
-            $"'{member.Name}' must stand inside 'type'. Here the form does not ask for a value.",
-            $"Write \"type\": {{ \"type\": \"{attribute.TypeName ?? "string"}\", \"required\": true }}.");
+            member.Name == "required"
+                ? "'required' must stand inside 'type'. Here nothing reads it, so people can save without a value."
+                : "'isRequired' is read by the database only. The form does not ask for a value, so a save without one fails.",
+            attribute.DescribeMove(member.Name, "\"required\": true"));
 }

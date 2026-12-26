@@ -51,10 +51,14 @@ public sealed class UnknownAttributeType : LintRule
         from attribute in context.Attributes
         where attribute.TypeName != null && !ManifestKeys.AttributeTypes.Contains(attribute.TypeName)
         select Report(attribute.TypeNameNode, attribute.Path,
-            $"there is no type '{attribute.TypeNameNode.Text}', so the tables cannot be made.", Advise(attribute.TypeName));
+            $"there is no type '{attribute.TypeNameNode.Text}', so the tables cannot be made.", Advise(context, attribute));
 
-    private static string Advise(string type)
+    private static string Advise(LintContext context, LintAttribute attribute)
     {
+        var type = attribute.TypeName;
+        if (context.Manifest.Entities.FirstOrDefault(entity => Similar.Simplify(entity.Key) == Similar.Simplify(type)) is { } target)
+            return $"To point at the entity '{target.Key}', write \"type\": {{ \"type\": \"lookup\", \"referenceType\": \"{target.Key}\" }}.";
+
         var instead = Instead.GetValueOrDefault(type) ?? (Similar.Find(ManifestKeys.AttributeTypes, type) is { } similar ? $"\"{similar}\"" : null);
         return (instead == null ? "" : $"Write \"type\": {instead}. ") + $"The types are: {string.Join(", ", ManifestKeys.AttributeTypes)}.";
     }

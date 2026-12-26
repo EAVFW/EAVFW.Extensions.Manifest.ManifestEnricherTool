@@ -30,8 +30,8 @@ public sealed class UnknownBaseEntity : LintRule
     public override IEnumerable<LintFinding> Check(LintContext context) =>
         from entity in context.Manifest.Entities
         let member = entity.BaseMember
-        where member?.Value.Text != null && context.Manifest.FindEntity(member.Value.Text) == null
+        where !context.Manifest.IsPart && member?.Value.Text != null && context.Manifest.FindEntity(member.Value.Text) == null
         let similar = Similar.Find(context.Manifest.Entities.Select(other => other.Key), member.Value.Text)
-        select Report(member.Value, $"{entity.Path}/{member.Name}", $"there is no entity '{member.Value.Text}'.",
+        select Report(member.Value, $"{entity.Path}/{member.Name}", $"there is no entity '{member.Value.Text}' to build on, so the complete manifest cannot be made.",
             similar == null ? "Write the key of an entity in this manifest." : $"Write '{similar}'.");
 }

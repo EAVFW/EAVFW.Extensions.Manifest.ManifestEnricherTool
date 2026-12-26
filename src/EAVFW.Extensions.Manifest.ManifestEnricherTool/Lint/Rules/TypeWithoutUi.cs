@@ -35,6 +35,8 @@ public sealed class TypeWithoutUi : LintRule
             {
                 "int" => "Write \"type\": \"integer\".",
                 "number" => "Write \"type\": \"decimal\".",
+                "customer" when context.Manifest.Entities.FirstOrDefault(entity => entity.LogicalName == "customer") is { } customer =>
+                    $"To point at the entity '{customer.Key}', write \"type\": {{ \"type\": \"lookup\", \"referenceType\": \"{customer.Key}\" }}.",
                 "customer" => "Use the type 'polylookup' with 'referenceTypes'.",
                 _ => "Give the field on the form a 'control' of your own.",
             });

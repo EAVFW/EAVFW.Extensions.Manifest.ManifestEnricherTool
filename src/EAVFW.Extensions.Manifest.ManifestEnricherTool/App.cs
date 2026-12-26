@@ -51,7 +51,7 @@ public class App : System.CommandLine.RootCommand
 
         console.WriteLine(Description);
 
-        var mistakes = FindMistakes(path);
+        var (mistakes, warnings) = FindMistakes(path);
         JToken t;
         try
         {
@@ -91,26 +91,31 @@ public class App : System.CommandLine.RootCommand
 
         // The words "Warning:" make a build show it as a warning.
         var manifest = JToken.Parse(json.RootElement.GetRawText());
+        var told = mistakes.Where(finding => finding.Code == EntityWithoutPluralName.RuleCode).Select(finding => finding.Path).ToHashSet();
         foreach (var warning in ManifestChecks.FindUnknownColumns(manifest)
-            .Concat(ManifestChecks.FindEntitiesWithoutTableName(manifest).Select(ManifestChecks.DescribeMissingPluralName)))
+            .Concat(ManifestChecks.FindEntitiesWithoutTableName(manifest).Where(entity => !told.Contains($"entities/{entity}")).Select(ManifestChecks.DescribeMissingPluralName)))
             console.WriteLine($"Warning: {warning}");
+
+        if (warnings > 0)
+            console.WriteLine($"The linter has {warnings} more to say. Run 'eavfw-manifest lint' with the folder of the manifest to see it.");
 
         return 0;
     }
 
-    /// <summary>The errors that <c>lint</c> finds in the manifest, without a look at the rest of the project.</summary>
-    private IReadOnlyList<LintFinding> FindMistakes(FileInfo path)
+    /// <summary>The errors that <c>lint</c> finds in the manifest, and the number of its warnings, without a look at the rest of the project.</summary>
+    private (IReadOnlyList<LintFinding> Mistakes, int Warnings) FindMistakes(FileInfo path)
     {
         try
         {
-            return [.. Linter.Run(path.DirectoryName, path.Name, subjects: [LintSubject.Manifest, LintSubject.Versions])
-                .Findings.Where(finding => finding.Severity == LintSeverity.Error)];
+            // Columns that are not attributes are told below, from the complete manifest.
+            var result = Linter.Run(path.DirectoryName, path.Name, subjects: [LintSubject.Manifest, LintSubject.Versions]);
+            return ([.. result.Findings.Where(finding => finding.Severity == LintSeverity.Error)], result.Findings.Count(finding => finding.Severity == LintSeverity.Warning && finding.Code != ColumnNamesUnknownAttribute.RuleCode));
         }
         catch (Exception exception)
         {
             // The manifest is made without the linter as well.
             logger.LogDebug(exception, "The manifest could not be checked");
-            return [];
+            return ([], 0);
         }
     }
 }

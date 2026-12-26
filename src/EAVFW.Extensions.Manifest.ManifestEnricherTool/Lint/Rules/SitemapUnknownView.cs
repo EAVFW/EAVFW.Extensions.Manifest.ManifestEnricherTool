@@ -7,6 +7,8 @@ public sealed class SitemapUnknownView : LintRule
 {
     public override string Code => "sitemap-unknown-view";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "A place in the navigation with an unknown view";
 
     public override string Explanation =>

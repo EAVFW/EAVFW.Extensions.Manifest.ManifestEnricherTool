@@ -8,6 +8,8 @@ public sealed class MaxLengthInWrongPlace : LintRule
 {
     public override string Code => "max-length-in-wrong-place";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "'maxLength' is not read where it stands";
 
     public override string Explanation =>
@@ -32,7 +34,7 @@ public sealed class MaxLengthInWrongPlace : LintRule
             .Concat(attribute.Type?.Members.Where(member => IsMaxLength(member.Name) && member.Name != "maxLength") ?? [])
         select Report(member.Position, attribute.Path,
             "'maxLength' is read only inside 'type', and with a capital L. Now the column gets the default length.",
-            $"Write \"type\": {{ \"type\": \"{attribute.TypeName ?? "string"}\", \"maxLength\": {member.Value.Written ?? "100"} }}.");
+            attribute.DescribeMove(member.Name, $"\"maxLength\": {member.Value.Written ?? "100"}"));
 
     private static bool IsMaxLength(string name) => name.Equals("maxLength", StringComparison.OrdinalIgnoreCase);
 }

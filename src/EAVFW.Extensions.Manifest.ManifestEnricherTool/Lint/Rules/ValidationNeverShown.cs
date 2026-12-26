@@ -7,6 +7,8 @@ public sealed class ValidationNeverShown : LintRule
 {
     public override string Code => "validation-never-shown";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "A rule at a field that is never shown";
 
     public override string Explanation =>

@@ -19,7 +19,7 @@ public sealed partial class ManifestReader
     private ManifestReader(string file, string text)
     {
         _file = file;
-        _lines = text.Split('\n');
+        _lines = EndOfLine().Split(text);
     }
 
     public static (ManifestNode Root, IReadOnlyList<LintFinding> Findings) Read(string file) =>
@@ -77,6 +77,10 @@ public sealed partial class ManifestReader
 
     [GeneratedRegex(@"\s*Path '.*?',? line \d+, position \d+\.?\s*$", RegexOptions.Singleline)]
     private static partial Regex PlaceInMessage();
+
+    /// <summary>The same ends of lines as the JSON reader counts.</summary>
+    [GeneratedRegex(@"\r\n|\r|\n")]
+    private static partial Regex EndOfLine();
 
     private static bool Next(JsonTextReader json)
     {
@@ -144,16 +148,18 @@ public sealed partial class ManifestReader
 
     private int FindLength(JsonTextReader json)
     {
-        var line = LineUpTo(json);
-        var length = line.Reverse().TakeWhile(letter => char.IsLetterOrDigit(letter) || letter is '.' or '-' or '+').Count();
-        return Math.Max(length, 1);
+        var (line, end) = LineUpTo(json);
+        var start = end;
+        while (start > 0 && (char.IsLetterOrDigit(line[start - 1]) || line[start - 1] is '.' or '-' or '+'))
+            start--;
+        return Math.Max(end - start, 1);
     }
 
     /// <summary>Goes back from the reader to the quote the text begins with.</summary>
     private SourcePosition FindText(JsonTextReader json)
     {
-        var line = LineUpTo(json);
-        var end = line.LastIndexOfAny(['"', '\'']);
+        var (line, read) = LineUpTo(json);
+        var end = read == 0 ? -1 : line.LastIndexOfAny(['"', '\''], read - 1);
         for (var start = end - 1; start >= 0; start--)
         {
             if (line[start] == line[end] && !IsEscaped(line, start))
@@ -163,12 +169,18 @@ public sealed partial class ManifestReader
         return new SourcePosition(_file, json.LineNumber, 1);
     }
 
-    private static bool IsEscaped(string line, int index) =>
-        line[..index].Reverse().TakeWhile(letter => letter == '\\').Count() % 2 == 1;
+    private static bool IsEscaped(string line, int index)
+    {
+        var start = index;
+        while (start > 0 && line[start - 1] == '\\')
+            start--;
+        return (index - start) % 2 == 1;
+    }
 
-    private string LineUpTo(JsonTextReader json)
+    /// <summary>The line and how much of it is read. It is not cut, as a whole manifest may stand in one line.</summary>
+    private (string Line, int Read) LineUpTo(JsonTextReader json)
     {
         var line = _lines[Math.Clamp(json.LineNumber - 1, 0, _lines.Length - 1)];
-        return line[..Math.Clamp(json.LinePosition, 0, line.Length)];
+        return (line, Math.Clamp(json.LinePosition, 0, line.Length));
     }
 }

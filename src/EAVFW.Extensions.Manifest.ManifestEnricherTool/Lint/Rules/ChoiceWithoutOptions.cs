@@ -30,7 +30,7 @@ public sealed class ChoiceWithoutOptions : LintRule
         from attribute in context.Attributes
         where attribute.TypeName is "choice" or "choices" && attribute.Type?.IsOpen != true
         let options = attribute.Type?["options"]
-        where options == null || !options.IsComputed && !options.IsOpen && options.Members.Count == 0
+        where options == null || options.Items.Count == 0 && !options.IsComputed && !options.IsOpen && options.Members.Count == 0
         select Report(options?.Position ?? attribute.Type?.Position ?? attribute.Position, $"{attribute.Path}/type",
             $"a '{attribute.TypeName}' must have 'options'.", "Write \"options\": { \"New\": 0, \"Won\": 1 }.");
 }

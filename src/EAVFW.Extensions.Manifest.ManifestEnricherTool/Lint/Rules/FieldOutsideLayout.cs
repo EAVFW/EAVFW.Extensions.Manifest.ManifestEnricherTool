@@ -7,6 +7,8 @@ public sealed class FieldOutsideLayout : LintRule
 {
     public override string Code => "field-outside-layout";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "A field in a place that does not exist";
 
     public override string Explanation =>
@@ -42,5 +44,5 @@ public sealed class FieldOutsideLayout : LintRule
         from place in context.PlacesOf(ManifestKeys.Field)
         where place.Parent?.Parent == form && !place.Node.IsOpen && place.Node["visible"] is not { IsFalse: true } && !layout.Has(place.Node)
         select Report(place.Node, place.Path, $"there is no place {FormLayout.Describe(place.Node)} in the layout, so the field is not shown.",
-            layout.Places.Count == 0 ? "Add the tab, the column and the section to 'layout'." : $"The places are: {layout}.");
+            layout.Places.Count == 0 ? "Add the tab, the column and the section to 'layout'." : $"Use one of the places, or add yours to 'layout'. The places are: {layout}.");
 }

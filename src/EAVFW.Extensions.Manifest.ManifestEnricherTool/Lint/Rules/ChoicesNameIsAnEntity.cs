@@ -35,7 +35,8 @@ public sealed class ChoicesNameIsAnEntity : LintRule
 
     public override IEnumerable<LintFinding> Check(LintContext context)
     {
-        var taken = context.Manifest.Entities.ToDictionary(entity => entity.Key, _ => "already an entity");
+        // A complete manifest already has the entities that were made for choices.
+        var taken = context.Manifest.Entities.Where(entity => entity.FindAttribute($"{entity.Key} Value") == null).ToDictionary(entity => entity.Key, _ => "already an entity");
         foreach (var attribute in context.Attributes.Where(attribute => attribute.TypeName == "choices"))
         {
             var name = attribute.Type?["name"];

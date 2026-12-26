@@ -7,6 +7,8 @@ public sealed class TypeCannotBeAColumn : LintRule
 {
     public override string Code => "type-cannot-be-a-column";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "A column a list cannot show";
 
     public override string Explanation =>

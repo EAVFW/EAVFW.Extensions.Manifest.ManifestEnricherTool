@@ -8,6 +8,8 @@ public sealed class UnknownSortWord : LintRule
 {
     public override string Code => "unknown-sort-word";
 
+    public override LintSeverity Severity => LintSeverity.Warning;
+
     public override string Title => "An unknown word in 'sorted'";
 
     public override string Explanation =>

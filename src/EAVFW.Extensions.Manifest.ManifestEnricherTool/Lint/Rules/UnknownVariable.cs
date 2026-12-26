@@ -55,10 +55,10 @@ public sealed partial class UnknownVariable : LintRule
     {
         var variable = manifest.FindVariable(name);
         if (variable == null)
-            return ($"there is no variable '{name}'. The value becomes empty, and nothing says so later.",
+            return manifest.IsPart ? default : ($"there is no variable '{name}'. The value becomes empty, and nothing says so later.",
                 Advise(manifest.Written["variables"], name, "The variables are"));
 
-        return member.Length > 0 && variable.IsObject && !variable.IsOpen && !variable.Has("[merge()]") && !variable.Has(member)
+        return member.Length > 0 && !manifest.IsPart && variable.IsObject && !variable.IsOpen && !variable.Has("[merge()]") && !variable.Has(member)
             ? ($"the variable '{name}' has no '{member}'. The value becomes empty, and nothing says so later.", Advise(variable, member, "It has"))
             : default;
     }
