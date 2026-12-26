@@ -163,6 +163,7 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.Documentation
                 WriteIndented = true
             });
 
+            OutputOption?.Create();
             var path = CalculateFullPath("plugins.json");
             await File.WriteAllTextAsync(path, jsonString);
 
