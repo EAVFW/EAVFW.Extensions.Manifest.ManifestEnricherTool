@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>EAVFW.Cli</RootNamespace>
+    <AssemblyName>eavfw</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>eavfw</ToolCommandName>
+    <PackageId>eavfw</PackageId>
+    <PackageOutputPath>./../../artifacts</PackageOutputPath>
+    <Title>eavfw</Title>
+    <Authors>Poul Kjeldager</Authors>
+    <Description>The command line of EAVFW: check a manifest, make the complete one, see what changes in the tables, and begin a new version</Description>
+    <PackageTags>eavfw;manifest;cli;agent;mcp</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The tool tells the version of its package. -->
+    <InformationalVersion Condition="'$(PackageVersion)' != ''">$(PackageVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion Condition="'$(PackageVersion)' != ''">false</IncludeSourceRevisionInInformationalVersion>
+    <RepositoryUrl>https://github.com/EAVFW/EAVFW.Extensions.Manifest.ManifestEnricherTool</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <!-- The skill. A file is found by its path in the folder, such as skill/references/manifest.md. -->
+    <Compile Remove="Skill/content/**" />
+    <None Remove="Skill/content/**" />
+    <EmbeddedResource Remove="Skill/content/**" />
+    <EmbeddedResource Include="Skill/content/**" LogicalName="skill/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" WithCulture="false" />
+    <InternalsVisibleTo Include="EAVFW.Cli.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EAVFW.Extensions.Manifest.ManifestEnricherTool\EAVFW.Extensions.Manifest.ManifestEnricherTool.csproj" />
+  </ItemGroup>
+</Project>
