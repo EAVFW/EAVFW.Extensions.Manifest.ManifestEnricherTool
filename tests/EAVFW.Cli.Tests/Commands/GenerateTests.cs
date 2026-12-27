@@ -19,7 +19,7 @@ public class GenerateTests
     [DataRow("gone-column", 0, true, """ "Name": {}, "City": {} """, """ "Name": {} """, """, "City": { "type": "string" }""", "")]
     [DataRow("other-table-name", 0, true, "\"Contacts\"", "\"People\"")]
     [DataRow("version-in-use", 1, false, """ "City": { "type": "string" }""", """ "City": { "type": "string" }, "Phone": { "type": "string" }""")]
-    [DataRow("misspelt-column", 0, false, """ "Name": {}, "City": {} """, """ "Name": {}, "Citty": {} """)]
+    [DataRow("misspelt-column", 1, false, """ "Name": {}, "City": {} """, """ "Name": {}, "Citty": {} """)]
     [DataRow("missing-entity", 1, false, """ "referenceType": "Company" """, """ "referenceType": "Compani" """)]
     [DataRow("broken-json", 1, false, """ "pluralName": "Contacts", """, """ "pluralName": "Contacts" """)]
     public async Task What_an_edit_does(string name, int code, bool raise, params string[] edits)

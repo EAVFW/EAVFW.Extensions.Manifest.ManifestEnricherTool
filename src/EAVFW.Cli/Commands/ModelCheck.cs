@@ -145,12 +145,12 @@ public sealed class ModelCheck : IDisposable
     private static IEnumerable<ReportFinding> CheckComplete(AppModel model, CompleteManifest complete, List<ReportFinding> told)
     {
         var manifest = JToken.Parse(File.ReadAllText(complete.File));
-        ReportFinding Warn(string code, string path, string message) => new(code, "warning", model.Name(model.Manifest), null, null, path, message, null);
+        ReportFinding Tell(string code, string path, string message, string severity = "warning") => new(code, severity, model.Name(model.Manifest), null, null, path, message, null);
 
         // A place that is told or turned off already is not told again.
         var off = LintSettings.Read(Path.GetDirectoryName(model.Manifest)!, [.. Linter.Rules.Select(rule => rule.Code)]).Off;
-        return ManifestChecks.FindColumnsWithoutAttribute(manifest).Select(column => Warn(ColumnNamesUnknownAttribute.RuleCode, column.Path, column.Text))
-            .Concat(ManifestChecks.FindEntitiesWithoutTableName(manifest).Select(entity => Warn(EntityWithoutPluralName.RuleCode, $"entities/{entity}", ManifestChecks.DescribeMissingPluralName(entity))))
+        return ManifestChecks.FindColumnsWithoutAttribute(manifest).Select(column => Tell(ColumnNamesUnknownAttribute.RuleCode, column.Path, column.Text, column.IsView ? "error" : "warning"))
+            .Concat(ManifestChecks.FindEntitiesWithoutTableName(manifest).Select(entity => Tell(EntityWithoutPluralName.RuleCode, $"entities/{entity}", ManifestChecks.DescribeMissingPluralName(entity))))
             .Where(finding => told.All(other => other.Code != finding.Code || other.Path != finding.Path))
             .Where(finding => !off.Any(rule => rule.Covers(new LintFinding(finding.Code, LintSeverity.Warning, new SourcePosition(model.Manifest, 0, 0), finding.Path!, finding.Message, ""))))
             .ToArray();

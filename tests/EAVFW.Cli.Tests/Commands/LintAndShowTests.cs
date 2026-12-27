@@ -13,7 +13,7 @@ public class LintAndShowTests
     {
         using var app = new TestApp();
         await app.StartAsync();
-        app.Edit("\"City\": {}", "\"Citty\": {}");
+        app.Edit(", \"City\": {}", "");
         var before = app.Picture();
 
         await app.SucceedAsync("show");

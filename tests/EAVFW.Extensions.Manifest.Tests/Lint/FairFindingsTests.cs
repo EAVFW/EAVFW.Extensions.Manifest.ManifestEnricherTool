@@ -156,6 +156,20 @@ public class FairFindingsTests
     }
 
     [TestMethod]
+    [DataRow("views", LintSeverity.Error)]
+    [DataRow("forms", LintSeverity.Warning)]
+    public void AMisspeltColumnIsAnErrorInAView(string place, LintSeverity severity)
+    {
+        var finding = Lint($$"""
+            { "entities": { "Order": { "pluralName": "Orders", "{{place}}": { "All": { "columns": { "Numbr": {} } } },
+              "attributes": { "Number": { "type": "string", "isPrimaryField": true } } } } }
+            """).Single(finding => finding.Code == "column-names-unknown-attribute");
+
+        Assert.AreEqual(severity, finding.Severity);
+        Assert.AreEqual("Write 'Number', the key of the attribute.", finding.Fix);
+    }
+
+    [TestMethod]
     public void AListOfColumnsIsAWarningAsTheRestOfTheAppWorks()
     {
         var finding = Lint("""

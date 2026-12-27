@@ -109,7 +109,7 @@ public class App : System.CommandLine.RootCommand
         {
             // Columns that are not attributes are told below, from the complete manifest.
             var result = Linter.Run(path.DirectoryName, path.Name, subjects: [LintSubject.Manifest, LintSubject.Versions]);
-            return ([.. result.Findings.Where(finding => finding.Severity == LintSeverity.Error)], result.Findings.Count(finding => finding.Severity == LintSeverity.Warning && finding.Code != ColumnNamesUnknownAttribute.RuleCode));
+            return ([.. result.Findings.Where(finding => finding.Severity == LintSeverity.Error && finding.Code != ColumnNamesUnknownAttribute.RuleCode)], result.Findings.Count(finding => finding.Severity == LintSeverity.Warning && finding.Code != ColumnNamesUnknownAttribute.RuleCode));
         }
         catch (Exception exception)
         {

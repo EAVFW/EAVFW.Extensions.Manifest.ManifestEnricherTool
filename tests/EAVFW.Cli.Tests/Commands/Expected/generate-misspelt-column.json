@@ -1,11 +1,11 @@
 {
-  "ok": true,
+  "ok": false,
   "command": "generate",
-  "summary": "Made src/Crm.Models/obj/manifest.g.json, version 1.0.0.",
+  "summary": "Not made: 1 error in the manifest.",
   "findings": [
     {
       "code": "column-names-unknown-attribute",
-      "severity": "warning",
+      "severity": "error",
       "file": "src/Crm.Models/manifest.json",
       "line": 11,
       "column": 62,
@@ -15,11 +15,9 @@
     }
   ],
   "changes": [],
-  "written": [
-    "src/Crm.Models/obj/manifest.g.json"
-  ],
+  "written": [],
   "next": [
-    "Load the page again, if you use \"Open the app with hot reload\" in the dashboard. If not, start the app again with \"aspire start\"."
+    "Correct it, and run \"dotnet eavfw generate\" again. Do not start the app before that."
   ],
   "comparedWith": {
     "source": "local-database",

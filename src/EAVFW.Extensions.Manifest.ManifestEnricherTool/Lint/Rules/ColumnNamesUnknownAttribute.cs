@@ -9,13 +9,14 @@ public sealed class ColumnNamesUnknownAttribute : LintRule
 
     public override string Code => RuleCode;
 
-    public override LintSeverity Severity => LintSeverity.Warning;
+    public override LintSeverity Severity => LintSeverity.Error;
 
     public override string Title => "A column or a field that is not an attribute";
 
     public override string Explanation =>
         "The keys under 'columns' in a view and in a form are attributes of the entity, letter by letter as they are written in " +
-        "the manifest. In a view 'Customer/City' reaches through a lookup. With another name nothing is shown.";
+        "the manifest. In a view 'Customer/City' reaches through a lookup. With another name nothing is shown. " +
+        "It is an error in a view and a warning in a form.";
 
     public override LintExample Example { get; } = new(
         Wrong: """
@@ -37,7 +38,8 @@ public sealed class ColumnNamesUnknownAttribute : LintRule
         let missing = FindMissing(context.Manifest, place.Entity, place.Name)
         where missing.Entity != null
         select Report(place.Node, place.Path,
-            $"'{missing.Entity.Key}' has no attribute '{missing.Name}', so nothing is shown.", Advise(missing.Entity, missing.Name));
+            $"'{missing.Entity.Key}' has no attribute '{missing.Name}', so nothing is shown.", Advise(missing.Entity, missing.Name),
+            place.Shape == ManifestKeys.ViewColumn ? LintSeverity.Error : LintSeverity.Warning);
 
     /// <returns>The entity that lacks an attribute, and the name it lacks. No entity when all is there.</returns>
     private static (LintEntity Entity, string Name) FindMissing(LintManifest manifest, LintEntity entity, string column)
