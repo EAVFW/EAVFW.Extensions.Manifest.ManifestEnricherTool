@@ -1,6 +1,6 @@
 # eavfw
 
-The command line of [EAVFW](https://docs.eavfw.com). You make a business app from one file, `manifest.json`, and this tool checks it and
+The command line of [EAVFW](https://docs.eavfw.io). You make a business app from one file, `manifest.json`, and this tool checks it and
 makes from it what the app runs on. It is written for a coding agent, and it is as easy to read for you.
 
 New apps have it already. In another app:
