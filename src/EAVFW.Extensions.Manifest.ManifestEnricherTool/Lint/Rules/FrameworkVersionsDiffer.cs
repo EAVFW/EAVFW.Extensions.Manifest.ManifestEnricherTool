@@ -40,7 +40,7 @@ public sealed class FrameworkVersionsDiffer : LintRule
             ["Directory.Build.props"] = """
                 <Project>
                   <PropertyGroup>
-                    <EAVFrameworkVersion>5.2.0</EAVFrameworkVersion>
+                    <EAVFrameworkVersion>6.0.0</EAVFrameworkVersion>
                   </PropertyGroup>
                 </Project>
                 """,
