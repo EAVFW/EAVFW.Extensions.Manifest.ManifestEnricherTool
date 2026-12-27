@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "command": "new-version",
+  "summary": "Began version 1.0.1. Version 1.0.0 is in src/Crm.Models/manifests/manifest.1.0.0.g.json. It is kept as the local database has it.",
+  "findings": [],
+  "changes": [
+    {
+      "kind": "add-column",
+      "path": "entities/Company/attributes/Phone",
+      "table": "Companies",
+      "column": "Phone",
+      "note": "new column, text"
+    }
+  ],
+  "written": [
+    "src/Crm.Models/manifests/manifest.1.0.0.g.json",
+    "src/Crm.Models/manifest.json",
+    "src/Crm.Models/obj/models/company.spec.g.json",
+    "src/Crm.Models/obj/manifest.g.json"
+  ],
+  "next": [
+    "Start the app again with \"aspire start\". The tables are changed when it starts.",
+    "Commit the file in manifests/ together with your change."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}

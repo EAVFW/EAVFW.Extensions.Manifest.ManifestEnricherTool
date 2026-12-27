@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "command": "show",
+  "summary": "Company, in the table Companies. The API is at /api/entities/Companies.",
+  "findings": [],
+  "changes": [],
+  "written": [],
+  "next": [],
+  "entities": [
+    {
+      "key": "Company",
+      "displayName": "Company",
+      "table": "Companies",
+      "attributes": [
+        {
+          "key": "Name",
+          "column": "Name",
+          "apiName": "name",
+          "type": "string",
+          "maxLength": 100,
+          "required": false
+        },
+        {
+          "key": "Tel",
+          "column": "Tel",
+          "apiName": "tel",
+          "type": "string",
+          "maxLength": 40,
+          "required": false
+        },
+        {
+          "key": "City",
+          "column": "City",
+          "apiName": "city",
+          "type": "string",
+          "required": false
+        },
+        {
+          "key": "Id",
+          "column": "Id",
+          "apiName": "id",
+          "type": "guid",
+          "required": false
+        }
+      ],
+      "views": [
+        {
+          "name": "All Companies",
+          "columns": [
+            "Name",
+            "City"
+          ]
+        }
+      ],
+      "forms": []
+    }
+  ],
+  "versions": {
+    "model": "1.0.0",
+    "localDatabase": "not known"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "ok": false,
+  "command": "lint",
+  "summary": "1 error, 0 warnings.",
+  "findings": [
+    {
+      "code": "lookup-to-unknown-entity",
+      "severity": "error",
+      "file": "src/Crm.Models/manifest.json",
+      "line": 18,
+      "column": 67,
+      "path": "entities/Contact/attributes/Company",
+      "message": "it points at 'Compani', but there is no entity 'Compani'. The complete manifest cannot be made.",
+      "fix": "Write 'Company'."
+    }
+  ],
+  "changes": [],
+  "written": [],
+  "next": [
+    "Correct the error, and run \"dotnet eavfw lint\" again.",
+    "Read more about a rule: dotnet eavfw lint --explain lookup-to-unknown-entity"
+  ]
+}

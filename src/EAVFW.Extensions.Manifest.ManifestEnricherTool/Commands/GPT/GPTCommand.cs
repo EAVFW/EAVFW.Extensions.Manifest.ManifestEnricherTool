@@ -104,6 +104,8 @@ namespace EAVFW.Extensions.Manifest.ManifestEnricherTool.Commands.GPT
     {
         public GPTCommand(GPTReviewCommand review) : base("gpt", "ChatGPT EAVFW Developer")
         { 
+           // Not finished yet, so the help does not mention it.
+           IsHidden = true;
            Handler = COmmandExtensions.Create(this, new[]
             {
                review

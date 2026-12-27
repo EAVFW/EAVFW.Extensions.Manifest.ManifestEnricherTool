@@ -1,0 +1,23 @@
+Made src/Crm.Models/obj/manifest.g.json, version 1.0.0.
+
+Tables, all new, as there is no earlier version to compare with:
+  + Companies  new table
+  + Contacts   new table
+
+Next: Start the app again with "aspire start". The tables are changed when it starts.
+
+----------
+Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.
+
+Tables, compared with version 1.0.0 in the local database:
+  + Companies.Phone  new column, text
+
+Next: Start the app again with "aspire start". The tables are changed when it starts.
+
+----------
+Not made: 1 error in the manifest.
+
+src/Crm.Models/manifest.json:18:67: error: entities/Contact/attributes/Company: it points at 'Compani', but there is no entity 'Compani'. The complete manifest cannot be made. [lookup-to-unknown-entity]
+  Write 'Company'.
+
+Next: Correct it, and run "dotnet eavfw generate" again. Do not start the app before that.

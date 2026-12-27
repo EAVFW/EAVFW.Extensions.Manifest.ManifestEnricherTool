@@ -1,0 +1,32 @@
+{
+  "ok": false,
+  "command": "generate",
+  "summary": "Not made: 1 error in the manifest.",
+  "findings": [
+    {
+      "code": "version-in-use",
+      "severity": "error",
+      "file": "src/Crm.Models/manifest.json",
+      "path": "version",
+      "message": "The local database already has version 1.0.0, so it will not get this change.",
+      "fix": "Run \"dotnet eavfw new-version\"."
+    }
+  ],
+  "changes": [
+    {
+      "kind": "add-column",
+      "path": "entities/Company/attributes/Phone",
+      "table": "Companies",
+      "column": "Phone",
+      "note": "new column, text"
+    }
+  ],
+  "written": [],
+  "next": [
+    "Run \"dotnet eavfw new-version\". It makes the complete manifest too. Do not start the app before that."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}

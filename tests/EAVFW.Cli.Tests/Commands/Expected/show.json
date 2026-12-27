@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "command": "show",
+  "summary": "2 entities, version 1.0.0.",
+  "findings": [],
+  "changes": [],
+  "written": [],
+  "next": [
+    "See one with its attributes: dotnet eavfw show \"Company\""
+  ],
+  "entities": [
+    {
+      "key": "Company",
+      "displayName": "Company",
+      "table": "Companies"
+    },
+    {
+      "key": "Contact",
+      "displayName": "Contact",
+      "table": "Contacts"
+    }
+  ],
+  "versions": {
+    "model": "1.0.0",
+    "localDatabase": "not known"
+  }
+}

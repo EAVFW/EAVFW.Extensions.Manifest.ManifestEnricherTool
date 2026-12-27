@@ -14,9 +14,11 @@ plugins:
     - assets:
         - path: ../../artifacts/EAVFW.Extensions.Manifest.ManifestEnricherTool.*.nupkg
           label: Manifest Tool
+        - path: ../../artifacts/eavfw.[0-9]*.nupkg
+          label: eavfw
 
   - - "@semantic-release/exec"
-    - publishCmd: "dotnet nuget push ..\\..\\artifacts\\*.nupkg --source https://nuget.pkg.github.com/eavfw/index.json --api-key ${process.env.GITHUB_TOKEN}"
+    - publishCmd: "dotnet nuget push ..\\..\\artifacts\\*.nupkg --source https://nuget.pkg.github.com/eavfw/index.json --api-key ${process.env.GITHUB_TOKEN} --skip-duplicate"
 
   - - "@semantic-release/exec"
-    - publishCmd: "dotnet nuget push ..\\..\\artifacts\\*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${process.env.CI_NUGET_API_KEY}"
+    - publishCmd: "dotnet nuget push ..\\..\\artifacts\\*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${process.env.CI_NUGET_API_KEY} --skip-duplicate"

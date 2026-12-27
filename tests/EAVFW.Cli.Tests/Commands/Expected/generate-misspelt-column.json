@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "generate",
+  "summary": "Not made: 1 error in the manifest.",
+  "findings": [
+    {
+      "code": "column-names-unknown-attribute",
+      "severity": "error",
+      "file": "src/Crm.Models/manifest.json",
+      "line": 11,
+      "column": 62,
+      "path": "entities/Company/views/All Companies/columns/Citty",
+      "message": "'Company' has no attribute 'Citty', so nothing is shown.",
+      "fix": "Write 'City', the key of the attribute."
+    }
+  ],
+  "changes": [],
+  "written": [],
+  "next": [
+    "Correct it, and run \"dotnet eavfw generate\" again. Do not start the app before that."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}

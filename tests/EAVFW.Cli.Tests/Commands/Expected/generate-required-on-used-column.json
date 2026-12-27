@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "command": "generate",
+  "summary": "Made src/Crm.Models/obj/manifest.g.json, version 1.0.0.",
+  "findings": [],
+  "changes": [
+    {
+      "kind": "no-effect",
+      "path": "entities/Company/attributes/Tel",
+      "table": "Companies",
+      "column": "Tel",
+      "note": "'required' on a column that exists does nothing in the database"
+    }
+  ],
+  "written": [
+    "src/Crm.Models/obj/manifest.g.json"
+  ],
+  "next": [
+    "Start the app again with \"aspire start\"."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}

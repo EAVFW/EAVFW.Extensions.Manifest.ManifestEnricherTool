@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "command": "generate",
+  "summary": "Made src/Crm.Models/obj/manifest.g.json, version 1.0.1.",
+  "findings": [],
+  "changes": [
+    {
+      "kind": "required-later",
+      "path": "entities/Company/attributes/Number",
+      "table": "Companies",
+      "column": "Number",
+      "note": "new column, integer. This version makes the column. The next version makes it required, and stops if a record has no value"
+    }
+  ],
+  "written": [
+    "src/Crm.Models/obj/models/company.spec.g.json",
+    "src/Crm.Models/obj/manifest.g.json"
+  ],
+  "next": [
+    "Start the app again with \"aspire start\". The tables are changed when it starts."
+  ],
+  "comparedWith": {
+    "source": "local-database",
+    "version": "1.0.0"
+  }
+}
